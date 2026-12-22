@@ -1,0 +1,7 @@
+{
+  "version": "42",
+  "apkUrl": "https://github.com/USERNAME/REPO/releases/latest",
+  "requireBackup": true,
+  "notes": "اكتبي هنا ما الجديد في هذا التحديث",
+  "remindAfterHours": 24
+}

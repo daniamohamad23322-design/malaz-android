@@ -1,0 +1,4 @@
+# Netlify: يسمح لتطبيق الأندرويد بقراءة ملف الإصدار، ويمنع تخزينه مؤقتاً
+/version.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
