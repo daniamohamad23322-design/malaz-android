@@ -11,11 +11,13 @@
     [--forbid-debug-cert] \
     [--write-cert-sha256 dist/SIGNING_CERT_SHA256.txt]
 """
-import argparse, glob, hashlib, os, re, shutil, subprocess, sys, zipfile
+import argparse, glob, hashlib, os, re, shutil, struct, subprocess, sys, zipfile
 
 HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
 SIGNER_SHA256_RE = re.compile(r'^Signer\b.*certificate SHA-256 digest:\s*([0-9a-fA-F:\s]+)$')
 SIGNER_DN_RE = re.compile(r'^Signer\b.*certificate DN:\s*(.+)$')
+FLEX_SHA256_RE = re.compile(r'Signer\b.*certificate\s+SHA-?256\s+digest\s*:\s*([0-9a-fA-F:\s]+)', re.IGNORECASE)
+FLEX_DN_RE = re.compile(r'Signer\b.*certificate\s+DN\s*:\s*(.+)', re.IGNORECASE)
 
 
 def normalize_sha256(raw):
@@ -42,25 +44,189 @@ def find_sdk_tool(tool_name, env_override=''):
     return shutil.which(tool_name) or ''
 
 
-def inspect_apk_certs(apksigner_path, apk_path):
-    sr = subprocess.run([apksigner_path, 'verify', '--print-certs', apk_path], capture_output=True, text=True)
+def parse_apksigner_output(text):
     digests = []
     dns = []
-    for ln in sr.stdout.splitlines():
+    for ln in str(text or '').splitlines():
         s = ln.strip()
-        m_sha = SIGNER_SHA256_RE.match(s)
+        m_sha = SIGNER_SHA256_RE.match(s) or FLEX_SHA256_RE.search(s)
         if m_sha:
             norm = normalize_sha256(m_sha.group(1))
-            if norm and norm not in digests:
+            if HEX64_RE.match(norm) and norm not in digests:
                 digests.append(norm)
-        m_dn = SIGNER_DN_RE.match(s)
+        m_dn = SIGNER_DN_RE.match(s) or FLEX_DN_RE.search(s)
         if m_dn:
-            dns.append(m_dn.group(1).strip())
-    return sr.returncode == 0, sorted(digests), dns, (sr.stderr or sr.stdout).strip()
+            dn = m_dn.group(1).strip()
+            if dn and dn not in dns:
+                dns.append(dn)
+    return digests, dns
+
+
+def get_dn_from_der(cert_der):
+    openssl = shutil.which('openssl')
+    if openssl:
+        try:
+            r = subprocess.run([openssl, 'x509', '-inform', 'DER', '-noout', '-subject'], input=cert_der, capture_output=True)
+            if r.returncode == 0 and r.stdout:
+                out = r.stdout.decode('utf-8', 'ignore').strip()
+                out = re.sub(r'^subject\s*=\s*', '', out, flags=re.IGNORECASE).strip()
+                if out:
+                    return out
+        except Exception:
+            pass
+    keytool = shutil.which('keytool')
+    if keytool:
+        try:
+            r = subprocess.run([keytool, '-printcert'], input=cert_der, capture_output=True)
+            if r.returncode == 0 and r.stdout:
+                for ln in r.stdout.decode('utf-8', 'ignore').splitlines():
+                    m = re.match(r'^Owner\s*:\s*(.+)$', ln.strip(), re.IGNORECASE)
+                    if m:
+                        return m.group(1).strip()
+        except Exception:
+            pass
+    if b'Android Debug' in cert_der:
+        return 'CN=Android Debug'
+    return ''
+
+
+def extract_certs_from_signing_block(apk_path):
+    digests = []
+    dns = []
+    try:
+        size = os.path.getsize(apk_path)
+        if size < 64:
+            return digests, dns
+        with open(apk_path, 'rb') as f:
+            read_len = min(size, 65557)
+            f.seek(size - read_len)
+            tail = f.read(read_len)
+            eocd_pos = -1
+            idx = tail.rfind(b'PK\x05\x06')
+            while idx != -1:
+                if idx + 22 <= len(tail):
+                    comment_len = struct.unpack_from('<H', tail, idx + 20)[0]
+                    if idx + 22 + comment_len == len(tail):
+                        eocd_pos = idx
+                        break
+                idx = tail.rfind(b'PK\x05\x06', 0, idx)
+            if eocd_pos < 0:
+                return digests, dns
+            cd_offset = struct.unpack_from('<I', tail, eocd_pos + 16)[0]
+            if cd_offset < 32 or cd_offset > size:
+                return digests, dns
+            f.seek(cd_offset - 24)
+            footer_size, magic = struct.unpack('<Q16s', f.read(24))
+            if magic != b'APK Sig Block 42':
+                return digests, dns
+            total_size = footer_size + 8
+            block_start = cd_offset - total_size
+            if block_start < 0 or footer_size < 24:
+                return digests, dns
+            f.seek(block_start)
+            header_size = struct.unpack('<Q', f.read(8))[0]
+            if header_size != footer_size:
+                return digests, dns
+            pairs_data = f.read(footer_size - 24)
+        schemes = {}
+        pos = 0
+        while pos + 12 <= len(pairs_data):
+            pair_len = struct.unpack_from('<Q', pairs_data, pos)[0]
+            pos += 8
+            if pair_len < 4 or pos + pair_len > len(pairs_data):
+                break
+            pair_id = struct.unpack_from('<I', pairs_data, pos)[0]
+            schemes[pair_id] = pairs_data[pos + 4:pos + pair_len]
+            pos += pair_len
+        for sid in (0x1b93ad61, 0xf05368c0, 0x7109871a):
+            if sid not in schemes:
+                continue
+            val = schemes[sid]
+            if len(val) < 4:
+                continue
+            signers_len = struct.unpack_from('<I', val, 0)[0]
+            s_pos = 4
+            s_end = min(len(val), 4 + signers_len)
+            while s_pos + 4 <= s_end:
+                signer_len = struct.unpack_from('<I', val, s_pos)[0]
+                s_pos += 4
+                signer = val[s_pos:s_pos + signer_len]
+                s_pos += signer_len
+                if len(signer) < 4:
+                    continue
+                sd_len = struct.unpack_from('<I', signer, 0)[0]
+                sd = signer[4:4 + sd_len]
+                if len(sd) < 8:
+                    continue
+                dig_len = struct.unpack_from('<I', sd, 0)[0]
+                c_off = 4 + dig_len
+                if c_off + 4 > len(sd):
+                    continue
+                certs_len = struct.unpack_from('<I', sd, c_off)[0]
+                certs_buf = sd[c_off + 4:c_off + 4 + certs_len]
+                if len(certs_buf) >= 4:
+                    cert_len = struct.unpack_from('<I', certs_buf, 0)[0]
+                    cert_der = certs_buf[4:4 + cert_len]
+                    if len(cert_der) == cert_len and cert_len > 0:
+                        dg = hashlib.sha256(cert_der).hexdigest().lower()
+                        if dg not in digests:
+                            digests.append(dg)
+                        dn = get_dn_from_der(cert_der)
+                        if dn and dn not in dns:
+                            dns.append(dn)
+            if digests:
+                break
+    except Exception:
+        pass
+    return digests, dns
+
+
+def extract_certs_from_keytool(apk_path):
+    digests = []
+    dns = []
+    kt = shutil.which('keytool')
+    if not kt:
+        return digests, dns
+    try:
+        r = subprocess.run([kt, '-printcert', '-jarfile', apk_path], capture_output=True, text=True)
+        if r.returncode != 0:
+            return digests, dns
+        for ln in ((r.stdout or '') + '\n' + (r.stderr or '')).splitlines():
+            s = ln.strip()
+            m_sha = re.search(r'SHA-?256\s*:\s*([0-9a-fA-F:\s]+)', s, re.IGNORECASE)
+            if m_sha:
+                norm = normalize_sha256(m_sha.group(1))
+                if HEX64_RE.match(norm) and norm not in digests:
+                    digests.append(norm)
+            m_dn = re.match(r'^Owner\s*:\s*(.+)$', s, re.IGNORECASE)
+            if m_dn:
+                dn = m_dn.group(1).strip()
+                if dn and dn not in dns:
+                    dns.append(dn)
+    except Exception:
+        pass
+    return digests, dns
+
+
+def inspect_apk_certs(apksigner_path, apk_path):
+    sr = subprocess.run([apksigner_path, 'verify', '--print-certs', apk_path], capture_output=True, text=True)
+    combined = ((sr.stdout or '') + '\n' + (sr.stderr or '')).strip()
+    digests, dns = parse_apksigner_output(combined)
+    if sr.returncode == 0 and not digests:
+        sr_v = subprocess.run([apksigner_path, 'verify', '-v', '--print-certs', apk_path], capture_output=True, text=True)
+        combined_v = ((sr_v.stdout or '') + '\n' + (sr_v.stderr or '')).strip()
+        digests, dns = parse_apksigner_output(combined_v)
+        if combined_v:
+            combined = combined_v
+    if sr.returncode == 0 and not digests:
+        digests, dns = extract_certs_from_signing_block(apk_path)
+    if sr.returncode == 0 and not digests:
+        digests, dns = extract_certs_from_keytool(apk_path)
+    return sr.returncode == 0, sorted(digests), dns, combined
 
 
 def is_debug_dn(dn):
-    low = str(dn or '').lower()
+    low = re.sub(r'\s*=\s*', '=', str(dn or '').lower())
     return 'cn=android debug' in low
 
 
@@ -139,7 +305,7 @@ def main(argv=None):
     else:
         ok_new, new_digests, new_dns, new_err = inspect_apk_certs(apksigner, apk)
         check('apksigner: توقيع APK الجديد سليم', ok_new, new_err)
-        check('apksigner: تم استخراج بصمة SHA-256 لشهادة التوقيع', len(new_digests) > 0 and all(HEX64_RE.match(d) for d in new_digests), new_digests)
+        check('apksigner: تم استخراج بصمة SHA-256 لشهادة التوقيع', len(new_digests) > 0 and all(HEX64_RE.match(d) for d in new_digests), new_digests or new_err or 'empty apksigner output')
         for dn in new_dns:
             print('cert DN:', dn)
         for dg in new_digests:
@@ -157,7 +323,7 @@ def main(argv=None):
             if prev_exists:
                 ok_prev, prev_digests, prev_dns, prev_err = inspect_apk_certs(apksigner, args.prev_apk)
                 check('apksigner: توقيع APK الإصدار السابق سليم', ok_prev, prev_err)
-                check('apksigner: تم استخراج بصمة SHA-256 لشهادة الإصدار السابق', len(prev_digests) > 0 and all(HEX64_RE.match(d) for d in prev_digests), prev_digests)
+                check('apksigner: تم استخراج بصمة SHA-256 لشهادة الإصدار السابق', len(prev_digests) > 0 and all(HEX64_RE.match(d) for d in prev_digests), prev_digests or prev_err or 'empty apksigner output')
                 for dg in prev_digests:
                     print('prev cert SHA-256:', dg)
                 same_prev = ok_new and ok_prev and len(new_digests) > 0 and new_digests == prev_digests
