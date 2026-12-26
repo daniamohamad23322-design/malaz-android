@@ -16,8 +16,8 @@ import argparse, glob, hashlib, os, re, shutil, struct, subprocess, sys, zipfile
 HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
 SIGNER_SHA256_RE = re.compile(r'^Signer\b.*certificate SHA-256 digest:\s*([0-9a-fA-F:\s]+)$')
 SIGNER_DN_RE = re.compile(r'^Signer\b.*certificate DN:\s*(.+)$')
-FLEX_SHA256_RE = re.compile(r'Signer\b.*certificate\s+SHA-?256\s+digest\s*:\s*([0-9a-fA-F:\s]+)', re.IGNORECASE)
-FLEX_DN_RE = re.compile(r'Signer\b.*certificate\s+DN\s*:\s*(.+)', re.IGNORECASE)
+FLEX_SHA256_RE = re.compile(r'^Signer\b.*certificate\s+SHA-?256\s+digest\s*:\s*([0-9a-fA-F:\s]+)$', re.IGNORECASE)
+FLEX_DN_RE = re.compile(r'^Signer\b.*certificate\s+DN\s*:\s*(.+)$', re.IGNORECASE)
 
 
 def normalize_sha256(raw):
@@ -49,12 +49,12 @@ def parse_apksigner_output(text):
     dns = []
     for ln in str(text or '').splitlines():
         s = ln.strip()
-        m_sha = SIGNER_SHA256_RE.match(s) or FLEX_SHA256_RE.search(s)
+        m_sha = SIGNER_SHA256_RE.match(s) or FLEX_SHA256_RE.match(s)
         if m_sha:
             norm = normalize_sha256(m_sha.group(1))
             if HEX64_RE.match(norm) and norm not in digests:
                 digests.append(norm)
-        m_dn = SIGNER_DN_RE.match(s) or FLEX_DN_RE.search(s)
+        m_dn = SIGNER_DN_RE.match(s) or FLEX_DN_RE.match(s)
         if m_dn:
             dn = m_dn.group(1).strip()
             if dn and dn not in dns:
