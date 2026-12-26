@@ -227,12 +227,15 @@
     if(k === 'del'){ _pinBuffer = _pinBuffer.slice(0, -1); updatePinDots(); return; }
     if(k === 'clr'){ _pinBuffer = ''; updatePinDots(); return; }
     if(_pinBuffer.length >= 4) return;
+    var wait = Math.ceil((getPinFail().until - Date.now()) / 1000);
+    if(wait > 0){ var we = $('pinLockErr'); if(we) we.textContent = '⏳ محاولات كثيرة، انتظر ' + wait + ' ثانية'; return; }
     _pinBuffer += String(k);
     updatePinDots();
     if(_pinBuffer.length === 4){
       var cfg = getLockConfig();
       var h = await hashAppPin(_pinBuffer, cfg.salt);
       if(h === cfg.hash){
+        setPinFail(0, 0);
         var ov = $('appPinLockOverlay'); if(ov) ov.classList.remove('show');
         _pinBuffer = ''; updatePinDots(); okSfx();
         toast('🔓 تم فتح التطبيق');
@@ -240,9 +243,21 @@
         warnSfx();
         var err = $('pinLockErr'); if(err) err.textContent = '❌ الرمز غير صحيح، حاول مجدداً';
         _pinBuffer = ''; updatePinDots();
+        var n = getPinFail().n + 1;
+        setPinFail(n, n % 5 === 0 ? Date.now() + 30000 * (n / 5) : 0);
+        if(n % 5 === 0 && err) err.textContent = '⏳ محاولات كثيرة، انتظر ' + (30 * (n / 5)) + ' ثانية';
       }
     }
   }
+  function getPinFail(){ try { var o = JSON.parse(localStorage.getItem('malaz_pin_fail') || 'null'); if(o) return { n: +o.n || 0, until: +o.until || 0 }; } catch(e){} return { n: 0, until: 0 }; }
+  function setPinFail(n, until){ try { localStorage.setItem('malaz_pin_fail', JSON.stringify({ n: n, until: until })); } catch(e){} }
+  /* إعادة القفل عند العودة بعد أكثر من 30 ثانية في الخلفية (المهلة تمنع القفل عند اختيار ملف أو المشاركة) */
+  var RELOCK_MS = 30000, _hiddenAt = 0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ _hiddenAt = Date.now(); return; }
+    if(_hiddenAt && Date.now() - _hiddenAt > RELOCK_MS) showAppLockScreen();
+    _hiddenAt = 0;
+  });
   function openPinLockSettingsModal(){
     clickSfx();
     var cfg = getLockConfig();
@@ -444,7 +459,7 @@
       var last3 = attDates.slice(-3);
       students.forEach(function(s){
         if(last3.every(function(d){ return att[d][s.id] === 'absent'; })){
-          alerts.push({ id: 'abs3_' + s.id, sev: 'high', icon: '🚨', title: 'غياب 3 أيام متتالية: ' + s.name, sub: 'تغيّب آخر 3 أيام دوام مرصودة', action: "MalazPro.openStudentProfile('" + safeEsc(s.id) + "')" });
+          alerts.push({ id: 'abs3_' + s.id, sev: 'high', icon: '🚨', title: 'غياب 3 أيام متتالية: ' + s.name, sub: 'تغيّب آخر 3 أيام دوام مرصودة', action: "MalazPro.openStudentProfile('" + jsq(s.id) + "')" });
         }
       });
     }
@@ -456,7 +471,7 @@
         var lbl = bucketKey === 'homework' ? 'الواجب المنزلي' : 'الواجب الصفي';
         students.forEach(function(s){
           if(last2.every(function(d){ return bk[d].status[s.id] !== 'done'; })){
-            alerts.push({ id: 'hw2_' + bucketKey + '_' + s.id, sev: 'med', icon: '📝', title: 'لم يسلّم آخر واجبين (' + lbl + '): ' + s.name, sub: 'يُفضّل متابعة الطالب أو ولي أمره', action: "MalazPro.openStudentProfile('" + safeEsc(s.id) + "')" });
+            alerts.push({ id: 'hw2_' + bucketKey + '_' + s.id, sev: 'med', icon: '📝', title: 'لم يسلّم آخر واجبين (' + lbl + '): ' + s.name, sub: 'يُفضّل متابعة الطالب أو ولي أمره', action: "MalazPro.openStudentProfile('" + jsq(s.id) + "')" });
           }
         });
       }
@@ -483,7 +498,7 @@
     students.forEach(function(s){
       if(s.level === 'needs_support' || followIds[s.id]){
         if(!alerts.some(function(a){ return a.id === 'abs3_' + s.id; })){
-          alerts.push({ id: 'need_' + s.id, sev: 'med', icon: '🔎', title: 'يحتاج متابعة: ' + s.name, sub: followIds[s.id] || 'مصنّف ضمن مستوى يحتاج متابعة', action: "MalazPro.openStudentProfile('" + safeEsc(s.id) + "')" });
+          alerts.push({ id: 'need_' + s.id, sev: 'med', icon: '🔎', title: 'يحتاج متابعة: ' + s.name, sub: followIds[s.id] || 'مصنّف ضمن مستوى يحتاج متابعة', action: "MalazPro.openStudentProfile('" + jsq(s.id) + "')" });
         }
       }
     });
@@ -556,7 +571,7 @@
           var timeLbl = timeline[p] ? timeline[p].timeRange.split(' - ')[0] : '';
           var lp = ad.lessonProgress && ad.lessonProgress[todayName + '_' + p];
           var lpHint = (lp && lp.lastLesson) ? (' • آخر درس: ' + safeEsc(lp.lastLesson)) : '';
-          rowsHtml += '<div class="mz-today-period-row" onclick="MalazPro.openLessonProgress(\'' + safeEsc(todayName) + '\',' + p + ')">' +
+          rowsHtml += '<div class="mz-today-period-row" onclick="MalazPro.openLessonProgress(\'' + jsq(todayName) + '\',' + p + ')">' +
             '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
               '<div class="mz-quick-icon" style="background:var(--primary-light);color:var(--primary);width:36px;height:36px;">📖</div>' +
               '<div style="min-width:0;"><div style="font-weight:800;font-size:.86rem;color:var(--text);">الحصة ' + (p + 1) + (timeLbl ? ' • ' + safeEsc(timeLbl) : '') + '</div>' +
@@ -627,12 +642,12 @@
       var lvl = LEVEL_META[s.level] || LEVEL_META.average;
       var ph = (typeof formatWhatsAppNumber === 'function') ? formatWhatsAppNumber(s.phone) : '';
       return '<div class="list-item" style="padding:10px 12px;">' +
-        '<div style="flex:1;min-width:140px;cursor:pointer;" onclick="closeModal(\'quickSearchModal\'); MalazPro.openStudentProfile(\'' + safeEsc(s.id) + '\')">' +
+        '<div style="flex:1;min-width:140px;cursor:pointer;" onclick="closeModal(\'quickSearchModal\'); MalazPro.openStudentProfile(\'' + jsq(s.id) + '\')">' +
           '<div style="font-weight:800;font-size:.88rem;">' + safeEsc(s.name) + ' <span class="level-pill ' + lvl.cls + '">' + lvl.icon + ' ' + lvl.label + '</span></div>' +
           '<div style="font-size:.73rem;color:var(--text-light);margin-top:2px;">الأب: ' + safeEsc(s.father || '—') + (s.phone ? ' • 📞 ' + safeEsc(s.phone) : '') + '</div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;">' +
-          '<button type="button" class="btn btn-sm btn-primary" onclick="closeModal(\'quickSearchModal\'); MalazPro.openStudentProfile(\'' + safeEsc(s.id) + '\')">ملف الطالب</button>' +
+          '<button type="button" class="btn btn-sm btn-primary" onclick="closeModal(\'quickSearchModal\'); MalazPro.openStudentProfile(\'' + jsq(s.id) + '\')">ملف الطالب</button>' +
           (ph ? '<a class="btn btn-sm btn-whatsapp" style="text-decoration:none;" target="_blank" href="https://wa.me/' + ph + '">💬</a>' : '') +
         '</div></div>';
     }).join('');
@@ -716,11 +731,11 @@
         '<div class="mz-profile-kpi"><b>' + (m.examAvg !== null ? m.examAvg : '—') + '</b><span>معدل الدرجات</span><div class="mz-kpi-bar"><i style="width:' + (m.examAvg || 0) + '%;background:var(--primary);"></i></div></div>' +
       '</div>' +
       '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:10px;">' +
-        '<div style="font-size:.78rem;font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;"><span>🎯 مستوى الطالب</span><button type="button" class="btn btn-sm btn-outline" style="padding:3px 8px;font-size:.7rem;" onclick="MalazPro.setStudentLevel(\'' + safeEsc(s.id) + '\',\'' + suggested + '\'); MalazPro.renderStudentProfileBody();">✨ اقتراح: ' + sugMeta.label + '</button></div>' +
+        '<div style="font-size:.78rem;font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;"><span>🎯 مستوى الطالب</span><button type="button" class="btn btn-sm btn-outline" style="padding:3px 8px;font-size:.7rem;" onclick="MalazPro.setStudentLevel(\'' + jsq(s.id) + '\',\'' + suggested + '\'); MalazPro.renderStudentProfileBody();">✨ اقتراح: ' + sugMeta.label + '</button></div>' +
         '<div class="mz-seg-control" style="padding:0;">' +
-          '<button type="button" class="mz-seg-btn ' + (s.level === 'excellent' ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + safeEsc(s.id) + '\',\'excellent\'); MalazPro.renderStudentProfileBody();">🌟 متميز</button>' +
-          '<button type="button" class="mz-seg-btn ' + (s.level === 'average' || !s.level ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + safeEsc(s.id) + '\',\'average\'); MalazPro.renderStudentProfileBody();">📘 متوسط</button>' +
-          '<button type="button" class="mz-seg-btn ' + (s.level === 'needs_support' ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + safeEsc(s.id) + '\',\'needs_support\'); MalazPro.renderStudentProfileBody();">🔎 متابعة</button>' +
+          '<button type="button" class="mz-seg-btn ' + (s.level === 'excellent' ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + jsq(s.id) + '\',\'excellent\'); MalazPro.renderStudentProfileBody();">🌟 متميز</button>' +
+          '<button type="button" class="mz-seg-btn ' + (s.level === 'average' || !s.level ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + jsq(s.id) + '\',\'average\'); MalazPro.renderStudentProfileBody();">📘 متوسط</button>' +
+          '<button type="button" class="mz-seg-btn ' + (s.level === 'needs_support' ? 'active' : '') + '" onclick="MalazPro.setStudentLevel(\'' + jsq(s.id) + '\',\'needs_support\'); MalazPro.renderStudentProfileBody();">🔎 متابعة</button>' +
         '</div></div>' +
       '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:10px;">' +
         '<div style="display:flex;gap:4px;margin-bottom:8px;">' +
@@ -731,15 +746,15 @@
         '</div>' + buildStudentProgressSvg(s.id, _profilePeriod) +
       '</div>' +
       '<div class="mz-profile-actions">' +
-        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.sendWeeklyParentReportText(\'' + safeEsc(s.id) + '\')"><b>📲 تقرير أسبوعي (واتساب)</b><span>إرسال نص مرتب لولي الأمر</span></button>' +
-        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.exportWeeklyParentReportImage(\'' + safeEsc(s.id) + '\')"><b>🖼️ تقرير أسبوعي (صورة PNG)</b><span>صورة أنيقة جاهزة للمشاركة</span></button>' +
-        '<button type="button" class="mz-profile-act-btn" onclick="closeModal(\'studentProfileModal\'); openCertificateModal(\'' + safeEsc(s.id) + '\',\'general\')"><b>🎓 إصدار شهادة شكر</b><span>شهادة تقدير فورية</span></button>' +
-        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.openStudentAttachments(\'' + safeEsc(s.id) + '\')"><b>📎 مرفقات الطالب</b><span>صور وملفات PDF</span></button>' +
+        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.sendWeeklyParentReportText(\'' + jsq(s.id) + '\')"><b>📲 تقرير أسبوعي (واتساب)</b><span>إرسال نص مرتب لولي الأمر</span></button>' +
+        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.exportWeeklyParentReportImage(\'' + jsq(s.id) + '\')"><b>🖼️ تقرير أسبوعي (صورة PNG)</b><span>صورة أنيقة جاهزة للمشاركة</span></button>' +
+        '<button type="button" class="mz-profile-act-btn" onclick="closeModal(\'studentProfileModal\'); openCertificateModal(\'' + jsq(s.id) + '\',\'general\')"><b>🎓 إصدار شهادة شكر</b><span>شهادة تقدير فورية</span></button>' +
+        '<button type="button" class="mz-profile-act-btn" onclick="MalazPro.openStudentAttachments(\'' + jsq(s.id) + '\')"><b>📎 مرفقات الطالب</b><span>صور وملفات PDF</span></button>' +
       '</div>' +
       '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;">' +
         '<label style="font-size:.78rem;font-weight:800;display:block;margin-bottom:5px;">📋 خطة علاجية / إثرائية وملاحظات التقدم:</label>' +
         '<textarea id="stuPlanNoteInput" rows="2" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);font-family:inherit;font-size:.82rem;" placeholder="اكتب خطة الدعم أو الإثراء للطالب...">' + safeEsc(plan) + '</textarea>' +
-        '<button type="button" class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="MalazPro.saveStudentPlan(\'' + safeEsc(s.id) + '\')">💾 حفظ الخطة</button>' +
+        '<button type="button" class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="MalazPro.saveStudentPlan(\'' + jsq(s.id) + '\')">💾 حفظ الخطة</button>' +
       '</div>';
   }
   function buildWeeklyReportObject(sid){
@@ -1106,7 +1121,7 @@
         '<div style="flex:1;cursor:pointer;" onclick="closeModal(\'notificationsCenterModal\'); ' + it.action + '">' +
           '<div style="font-weight:800;font-size:.84rem;' + (it.done ? 'text-decoration:line-through;' : '') + '">' + it.icon + ' ' + safeEsc(it.title) + '</div>' +
           '<div style="font-size:.72rem;color:var(--text-light);">' + safeEsc(it.sub) + '</div></div>' +
-        '<button type="button" class="btn btn-sm ' + (it.done ? 'btn-outline' : 'btn-success') + '" onclick="MalazPro.toggleNotifDone(\'' + safeEsc(it.id) + '\')">' + (it.done ? '↩' : '✓ إنجاز') + '</button></div>';
+        '<button type="button" class="btn btn-sm ' + (it.done ? 'btn-outline' : 'btn-success') + '" onclick="MalazPro.toggleNotifDone(\'' + jsq(it.id) + '\')">' + (it.done ? '↩' : '✓ إنجاز') + '</button></div>';
     }).join('');
   }
   function toggleNotifDone(id){
@@ -1139,6 +1154,34 @@
   async function idbDelFile(id){
     try { var db = await openAttDb(); db.transaction('files', 'readwrite').objectStore('files').delete(id); } catch(e){}
   }
+  async function collectAttachmentFiles(multi){
+    var out = {}, accounts = (multi && multi.accounts) || {}, missing = 0;
+    for(var k in accounts){
+      var list = (accounts[k] && accounts[k].attachments) || [];
+      for(var i = 0; i < list.length; i++){
+        try {
+          var blob = await idbGetFile(list[i].id);
+          if(!blob){ missing++; continue; }
+          out[list[i].id] = await new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(blob); });
+        } catch(e){ missing++; }
+      }
+    }
+    if(missing) toast('⚠️ ' + missing + ' من المرفقات غير موجودة على هذا الجهاز ولم تدخل النسخة');
+    return out;
+  }
+  async function restoreAttachmentFiles(files){
+    var failed = 0;
+    for(var id in files){
+      try {
+        var m = /^data:([^,]*?);base64,(.*)$/.exec(String(files[id]));
+        if(!m) throw new Error('bad-data');
+        var bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+        for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        await idbPutFile(id, new Blob([bytes], { type: m[1] }));
+      } catch(e){ failed++; }
+    }
+    return failed;
+  }
   function openAttachmentsModal(scope, refId, label){
     clickSfx(); ensureProData();
     _attCtx = { scope: scope || 'general', refId: refId || 'all', label: label || 'المرفقات والملفات' };
@@ -1154,8 +1197,8 @@
       var sizeTxt = (window.MalazFiles && MalazFiles.humanSize) ? MalazFiles.humanSize(a.size || 0) : '';
       return '<div class="list-item" style="padding:9px 12px;"><div style="flex:1;min-width:120px;"><div style="font-weight:800;font-size:.82rem;">📄 ' + safeEsc(a.name) + '</div>' +
         '<div style="font-size:.7rem;color:var(--text-light);">' + safeEsc(a.date || '') + (sizeTxt ? ' • ' + sizeTxt : '') + (a.note ? ' • ' + safeEsc(a.note) : '') + '</div></div>' +
-        '<div style="display:flex;gap:5px;"><button type="button" class="btn btn-sm btn-primary" onclick="MalazPro.downloadAttachment(\'' + safeEsc(a.id) + '\')">فتح / حفظ</button>' +
-        '<button type="button" class="btn btn-sm btn-danger" onclick="MalazPro.deleteAttachment(\'' + safeEsc(a.id) + '\')">✕</button></div></div>';
+        '<div style="display:flex;gap:5px;"><button type="button" class="btn btn-sm btn-primary" onclick="MalazPro.downloadAttachment(\'' + jsq(a.id) + '\')">فتح / حفظ</button>' +
+        '<button type="button" class="btn btn-sm btn-danger" onclick="MalazPro.deleteAttachment(\'' + jsq(a.id) + '\')">✕</button></div></div>';
     }).join('');
   }
   async function handleAttachmentUpload(ev){
@@ -1315,7 +1358,7 @@
             bar.className = 'mz-pro-stu-bar';
             bar.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:6px 0;';
             bar.innerHTML = '<span class="level-pill ' + lvl.cls + '">' + lvl.icon + ' ' + lvl.label + '</span>' +
-              '<button type="button" class="btn btn-sm btn-primary" style="padding:4px 10px;font-size:.74rem;" onclick="MalazPro.openStudentProfile(\'' + safeEsc(sid) + '\')">📊 ملف الطالب والتقرير الأسبوعي</button>';
+              '<button type="button" class="btn btn-sm btn-primary" style="padding:4px 10px;font-size:.74rem;" onclick="MalazPro.openStudentProfile(\'' + jsq(sid) + '\')">📊 ملف الطالب والتقرير الأسبوعي</button>';
             body.insertBefore(bar, body.firstChild);
           }
         });
@@ -1480,6 +1523,7 @@
     copyTextUnified: copyTextUnified, collectStudentNames: collectStudentNames, copyAllStudentNames: copyAllStudentNames,
     openPinLockSettings: openPinLockSettingsModal, saveAppPinLock: saveAppPinLock, disableAppPinLock: disableAppPinLock,
     showAppLockScreen: showAppLockScreen, onPinPadKey: onPinPadKey,
+    collectAttachmentFiles: collectAttachmentFiles, restoreAttachmentFiles: restoreAttachmentFiles,
     openQuickSearch: openQuickSearchModal, renderQuickSearch: renderQuickSearchResults,
     setStudentLevel: setStudentLevel, setStudentLevelFilter: setStudentLevelFilter,
     suggestStudentLevel: suggestStudentLevel, sendLevelGroupWhatsApp: sendLevelGroupWhatsApp,

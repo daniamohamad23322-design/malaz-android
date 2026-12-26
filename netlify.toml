@@ -1,5 +1,6 @@
 [build]
   publish = "www"
+  command = "python3 ci/set_version.py"
 
 [[headers]]
   for = "/version.json"

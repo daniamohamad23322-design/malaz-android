@@ -1920,6 +1920,12 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
     <div class="setting-menu-item" onclick="soundClick(); malazSyncNow();">
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#E0F2FE;color:#0369A1;">☁️</div><div><h4>المزامنة السحابية</h4><div id="syncStatusText" style="font-size:.75rem;color:var(--text-light);">—</div></div></div><div>›</div>
     </div>
+    <div class="setting-menu-item" id="restoreCloudCopy" style="display:none;" onclick="malazRestoreCopy('cloud');">
+      <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEF3C7;color:#B45309;">↩️</div><div><h4>استرجاع نسخة الحساب السابقة</h4><div style="font-size:.75rem;color:var(--text-light);">النسخة التي استُبدلت عند تعارض المزامنة</div></div></div><div>›</div>
+    </div>
+    <div class="setting-menu-item" id="restoreDeviceCopy" style="display:none;" onclick="malazRestoreCopy('device');">
+      <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEF3C7;color:#B45309;">↩️</div><div><h4>استرجاع نسخة الجهاز السابقة</h4><div style="font-size:.75rem;color:var(--text-light);">بيانات الجهاز قبل استبدالها بنسخة الحساب</div></div></div><div>›</div>
+    </div>
     <div class="setting-menu-item" onclick="authSignOut();">
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEE2E2;color:#B91C1C;">🚪</div><div><h4>تسجيل الخروج من الحساب</h4><div id="authAccountEmail" dir="ltr" style="font-size:.75rem;color:var(--text-light);text-align:right;"></div></div></div><div>›</div>
     </div>
@@ -2966,6 +2972,12 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
 function esc(str){
   if(str === null || str === undefined) return '';
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* للقيم الموضوعة داخل نص JavaScript في onclick وأخواتها: esc وحدها لا تكفي لأن المتصفح يفك ترميز HTML قبل تنفيذ الكود */
+function jsq(str){
+  if(str === null || str === undefined) return '';
+  return String(str).replace(/[^A-Za-z0-9_\- \u0621-\u065F]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
 /* يقبل فقط صور data:image (png/jpeg/webp) — يمنع حقن HTML عبر ملف نسخة احتياطية معدَّل */
@@ -4263,7 +4275,7 @@ function renderFollowUp(){
     const s = it.s; const hasPhone = formatWhatsAppNumber(s.phone).length >= 11;
     return '<div class="student-card-details ' + (s.gender === 'female' ? 'gender-female' : 'gender-male') + '" style="padding:12px;margin-bottom:10px;">' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="flex:1;min-width:120px;">' + genderLabel(s.gender) + ' ' + esc(s.name) + '</b>' + waTick('followup', s.id) +
-      '<button type="button" class="btn btn-sm btn-whatsapp" onclick="sendFollowUpMessage(\'' + esc(s.id) + '\')">📩 رسالة لولي الأمر' + (hasPhone ? '' : ' (بلا رقم)') + '</button></div>' +
+      '<button type="button" class="btn btn-sm btn-whatsapp" onclick="sendFollowUpMessage(\'' + jsq(s.id) + '\')">📩 رسالة لولي الأمر' + (hasPhone ? '' : ' (بلا رقم)') + '</button></div>' +
       '<ul style="margin:8px 18px 0;padding:0;font-size:.82rem;line-height:1.9;">' + it.reasons.map(function(r){ return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul></div>';
   }).join('');
 }
@@ -4331,7 +4343,7 @@ function renderJobsAssignRows(){
   if(!appData.students || !appData.students.length){ c.innerHTML = '<p style="text-align:center;color:var(--text-light);padding:14px;">لا يوجد تلاميذ</p>'; return; }
   c.innerHTML = DEFAULT_CLASSROOM_JOBS.map(job => {
     const assignedSid = tempJobsAssignments[job.key] || '';
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><div style="font-weight:800;color:var(--primary-dark);font-size:0.85rem;display:flex;align-items:center;gap:6px;"><span style="font-size:1.2rem;">${job.icon}</span> ${esc(job.name)}</div><select onchange="assignJobToStudent('${job.key}', this.value)" style="padding:6px 10px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.8rem;background:var(--card);color:var(--text);font-weight:700;min-width:170px;max-width:220px;"><option value="">-- غير معيّن --</option>${appData.students.map(s => `<option value="${esc(s.id)}" ${assignedSid === s.id ? 'selected' : ''}>${genderLabel(s.gender)} ${esc(s.name)}</option>`).join('')}</select></div>`;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><div style="font-weight:800;color:var(--primary-dark);font-size:0.85rem;display:flex;align-items:center;gap:6px;"><span style="font-size:1.2rem;">${job.icon}</span> ${esc(job.name)}</div><select onchange="assignJobToStudent('${jsq(job.key)}', this.value)" style="padding:6px 10px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.8rem;background:var(--card);color:var(--text);font-weight:700;min-width:170px;max-width:220px;"><option value="">-- غير معيّن --</option>${appData.students.map(s => `<option value="${esc(s.id)}" ${assignedSid === s.id ? 'selected' : ''}>${genderLabel(s.gender)} ${esc(s.name)}</option>`).join('')}</select></div>`;
   }).join('');
 }
 function assignJobToStudent(jobKey, sid){ soundClick(); if(!sid) delete tempJobsAssignments[jobKey]; else tempJobsAssignments[jobKey] = sid; }
@@ -4755,7 +4767,7 @@ function renderClassesList(){
   const c = document.getElementById('classesCardsContainer'); if(!c) return;
   c.innerHTML = Object.keys(multiData.accounts).map(k => {
     const acc = multiData.accounts[k]; const isCurrent = (k === multiData.activeAccountId);
-    return `<div class="list-item" style="${isCurrent?'background:var(--primary-light);border:2px solid var(--primary);':''}"><div><b style="color:var(--primary-dark);">${esc(acc.schoolName)} - ${esc(acc.grade)} (${esc(acc.section)})</b><div style="font-size:0.75rem;color:var(--text-light);">${acc.classType==='girls'?'بنات 👧':acc.classType==='boys'?'بنين 👦':'مختلط 👫'} ${isCurrent?'(نشط)':''}</div></div><div style="display:flex;gap:6px;"><button class="btn btn-sm ${isCurrent?'btn-primary':'btn-outline'}" onclick="switchClass('${esc(k)}')">${isCurrent?'نشط ✓':'تبديل ⇄'}</button><button class="btn btn-sm btn-danger" onclick="deleteClassAccount('${esc(k)}')">حذف 🗑️</button></div></div>`;
+    return `<div class="list-item" style="${isCurrent?'background:var(--primary-light);border:2px solid var(--primary);':''}"><div><b style="color:var(--primary-dark);">${esc(acc.schoolName)} - ${esc(acc.grade)} (${esc(acc.section)})</b><div style="font-size:0.75rem;color:var(--text-light);">${acc.classType==='girls'?'بنات 👧':acc.classType==='boys'?'بنين 👦':'مختلط 👫'} ${isCurrent?'(نشط)':''}</div></div><div style="display:flex;gap:6px;"><button class="btn btn-sm ${isCurrent?'btn-primary':'btn-outline'}" onclick="switchClass('${jsq(k)}')">${isCurrent?'نشط ✓':'تبديل ⇄'}</button><button class="btn btn-sm btn-danger" onclick="deleteClassAccount('${jsq(k)}')">حذف 🗑️</button></div></div>`;
   }).join('');
 }
 function deleteClassAccount(accKey){
@@ -4926,12 +4938,14 @@ async function sha256Hex(str){
 }
 /* النسخة الاحتياطية = كل بيانات الحسابات (بما فيها قوالب الشهادات) + بصمة SHA-256 للتحقق من السلامة عند الاستعادة */
 async function buildBackupJson(){
+  const files = window.MalazPro ? await MalazPro.collectAttachmentFiles(multiData) : {};
+  const content = Object.keys(files).length ? Object.assign({}, multiData, { _files: files }) : multiData;
   let sum = '';
-  try { sum = await sha256Hex(JSON.stringify(multiData)); } catch(e){ console.warn('sha256 unavailable', e); }
+  try { sum = await sha256Hex(JSON.stringify(content)); } catch(e){ console.warn('sha256 unavailable', e); }
   let studentsTotal = 0;
   Object.keys(multiData.accounts || {}).forEach(k => { studentsTotal += ((multiData.accounts[k] || {}).students || []).length; });
   const meta = { app: 'malaz-teacher', schema: APP_SCHEMA_VERSION, exportedAt: new Date().toISOString(), accounts: Object.keys(multiData.accounts || {}).length, students: studentsTotal, sha256: sum };
-  return JSON.stringify(Object.assign({}, multiData, { _meta: meta }), null, 2);
+  return JSON.stringify(Object.assign({}, content, { _meta: meta }), null, 2);
 }
 async function exportBackupFile(){
   soundSuccess();
@@ -4982,7 +4996,7 @@ function triggerImportBackup(){ const f = document.getElementById('backupFileInp
 function handleBackupFileImport(event){
   const file = event.target.files[0]; if(!file) return;
   if(!/\.(json|txt)$/i.test(file.name) && file.type && file.type.indexOf('json') < 0 && file.type.indexOf('text') < 0){ soundWarning(); showToast('⚠️ اختاري ملف النسخة الاحتياطية (امتداد json)'); event.target.value = ''; return; }
-  if(file.size > 30 * 1024 * 1024){ soundWarning(); showToast('⚠️ الملف كبير جداً'); event.target.value = ''; return; }
+  if(file.size > 200 * 1024 * 1024){ soundWarning(); showToast('⚠️ الملف كبير جداً'); event.target.value = ''; return; }
   const reader = new FileReader();
   reader.onload = async function(e){
     try {
@@ -5016,6 +5030,11 @@ function handleBackupFileImport(event){
           if(imported.accounts[k] && imported.accounts[k].customCertTemplate){ importedTemplates[k] = imported.accounts[k].customCertTemplate; }
         });
         try { safeLocalStorageSet('malaz_prerestore_snapshot', JSON.stringify({ at: new Date().toISOString(), data: multiData })); } catch(_e){}
+        const importedFiles = imported._files; delete imported._files;
+        if(importedFiles && window.MalazPro){
+          const failed = await MalazPro.restoreAttachmentFiles(importedFiles);
+          if(failed) alert('⚠️ تعذّر استرجاع ' + failed + ' من المرفقات (تحققي من مساحة الجهاز).');
+        }
         multiData = migrateSchema(imported);
         appData = multiData.accounts[multiData.activeAccountId];
         ensureSemesterDataStructure();
@@ -5306,7 +5325,7 @@ function renderProSchedule(){
           const pNum = item.number;
           if(pNum <= dayAllowedPeriods){
             const val = (appData.schedule[day] && appData.schedule[day][periodIdx]) || ''; const idx = periodIdx; const isBreak = val.includes('فراغ');
-            tbody += `<td style="${isBreak?'background:rgba(217,130,43,0.1);':''}"><div style="display:flex;flex-direction:column;gap:2px;"><input type="text" value="${esc(val)}" placeholder="مادة أو فراغ" onchange="updateLesson('${day}', ${idx}, this.value)"><button type="button" class="btn btn-sm btn-outline" style="font-size:0.65rem;padding:2px 4px;margin-top:2px;" onclick="openBreakReasonModal('${day}', ${idx})">⚙️ تعيين فراغ</button></div></td>`;
+            tbody += `<td style="${isBreak?'background:rgba(217,130,43,0.1);':''}"><div style="display:flex;flex-direction:column;gap:2px;"><input type="text" value="${esc(val)}" placeholder="مادة أو فراغ" onchange="updateLesson('${jsq(day)}', ${idx}, this.value)"><button type="button" class="btn btn-sm btn-outline" style="font-size:0.65rem;padding:2px 4px;margin-top:2px;" onclick="openBreakReasonModal('${jsq(day)}', ${idx})">⚙️ تعيين فراغ</button></div></td>`;
           } else tbody += `<td class="empty-cell">نهاية الدوام 🏠</td>`;
           periodIdx++;
         } else tbody += `<td class="break-cell">فسحة<br>مدرسية</td>`;
@@ -5502,10 +5521,10 @@ function renderStudents(){
     const certBadgeClass = s.gender === 'female' ? 'badge-cert-girls' : 'badge-cert-boys';
     const certBadgeHtml = certCount > 0 ? `<span class="grade-badge ${certBadgeClass}" style="font-size:0.72rem;">🏅 ${certCount} ${certCount === 1 ? 'شهادة' : certCount === 2 ? 'شهادتان' : 'شهادات'}</span>` : '';
     const warningBadgeHtml = hasWarning ? `<span class="grade-badge badge-absence-warning" style="font-size:0.72rem;">⚠️ إنذار غياب (${absenceDays} أيام)</span>` : '';
-    const warningBtnHtml = hasWarning ? `<button class="btn btn-sm" style="background:linear-gradient(135deg,#DC2626,#B91C1C);color:#fff;font-weight:800;" onclick="sendAbsenceWarning('${esc(s.id)}')">📩 إنذار ولي الأمر</button>${waTick('warn', s.id)}` : '';
-    const certLogBtnHtml = certLogCount > 0 ? `<button class="btn btn-sm" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;font-weight:800;" onclick="openCertHistoryModal('${esc(s.id)}')">🏅 سجل (${certLogCount})</button>` : '';
+    const warningBtnHtml = hasWarning ? `<button class="btn btn-sm" style="background:linear-gradient(135deg,#DC2626,#B91C1C);color:#fff;font-weight:800;" onclick="sendAbsenceWarning('${jsq(s.id)}')">📩 إنذار ولي الأمر</button>${waTick('warn', s.id)}` : '';
+    const certLogBtnHtml = certLogCount > 0 ? `<button class="btn btn-sm" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;font-weight:800;" onclick="openCertHistoryModal('${jsq(s.id)}')">🏅 سجل (${certLogCount})</button>` : '';
     const ageText = s.dob ? calculateAgeText(s.dob) : '';
-    const isOpen = !!window._stuOpen[s.id] || autoOpenCards; return `<div class="student-card-details ${s.gender==='female'?'gender-female':'gender-male'} stu-collapsible${isOpen?' open':''}" data-sid="${esc(s.id)}"><div class="stu-head" role="button" tabindex="0" aria-expanded="${isOpen?'true':'false'}" onclick="toggleStudentCard('${esc(s.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStudentCard('${esc(s.id)}');}"><div class="student-avatar-circle">${esc(s.name.charAt(0))}</div><b class="stu-name">${genderLabel(s.gender)} ${esc(s.name)}</b><span class="stu-chev" aria-hidden="true">▾</span></div><div class="stu-body"><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">${getStatusBadgeHtml(s.status)}${certBadgeHtml}${warningBadgeHtml}</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${whatsappBtnHtml}<button class="btn btn-whatsapp btn-sm" style="background:var(--primary);" onclick="sendIndividualStudentReport('${esc(s.id)}')">📲 تقرير</button>${waTick('report', s.id)}<button class="btn btn-sm" style="background:#7C3AED;color:#fff;font-weight:800;" onclick="openContactLogModal('${esc(s.id)}')" title="سجل التواصل">📞 سجل${contactLogCount > 0 ? ' ('+contactLogCount+')' : ''}</button>${certLogBtnHtml}<button class="btn btn-sm" style="background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${esc(s.id)}','general')">🎓 شهادة</button>${warningBtnHtml}<button class="btn btn-outline btn-sm" onclick="soundClick(); openEditStudentModal('${esc(s.id)}')">تعديل ✏️</button><button class="btn btn-danger btn-sm" onclick="removeStudent('${esc(s.id)}')">حذف</button></div><div class="student-meta-grid"><div class="meta-item pv">👨 الأب: ${esc(s.father)||'غير مسجل'}</div><div class="meta-item pv">👩 الأم: ${esc(s.mother)||'غير مسجل'}</div><div class="meta-item pv" style="grid-column:span 2;">📞 الهاتف: ${esc(s.phone)||'غير مسجل'}</div></div>${ageText ? `<div class="age-display-chip" style="margin-top:6px;">${ageText}</div>` : ''}${s.health ? `<div class="pv" style="font-size:0.75rem;color:#B91C1C;background:#FEE2E2;padding:4px 8px;border-radius:6px;margin-top:6px;font-weight:bold;">🩺 ملاحظات: ${esc(s.health)}</div>` : ''}</div></div>`;
+    const isOpen = !!window._stuOpen[s.id] || autoOpenCards; return `<div class="student-card-details ${s.gender==='female'?'gender-female':'gender-male'} stu-collapsible${isOpen?' open':''}" data-sid="${esc(s.id)}"><div class="stu-head" role="button" tabindex="0" aria-expanded="${isOpen?'true':'false'}" onclick="toggleStudentCard('${jsq(s.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStudentCard('${jsq(s.id)}');}"><div class="student-avatar-circle">${esc(s.name.charAt(0))}</div><b class="stu-name">${genderLabel(s.gender)} ${esc(s.name)}</b><span class="stu-chev" aria-hidden="true">▾</span></div><div class="stu-body"><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">${getStatusBadgeHtml(s.status)}${certBadgeHtml}${warningBadgeHtml}</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${whatsappBtnHtml}<button class="btn btn-whatsapp btn-sm" style="background:var(--primary);" onclick="sendIndividualStudentReport('${jsq(s.id)}')">📲 تقرير</button>${waTick('report', s.id)}<button class="btn btn-sm" style="background:#7C3AED;color:#fff;font-weight:800;" onclick="openContactLogModal('${jsq(s.id)}')" title="سجل التواصل">📞 سجل${contactLogCount > 0 ? ' ('+contactLogCount+')' : ''}</button>${certLogBtnHtml}<button class="btn btn-sm" style="background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${jsq(s.id)}','general')">🎓 شهادة</button>${warningBtnHtml}<button class="btn btn-outline btn-sm" onclick="soundClick(); openEditStudentModal('${jsq(s.id)}')">تعديل ✏️</button><button class="btn btn-danger btn-sm" onclick="removeStudent('${jsq(s.id)}')">حذف</button></div><div class="student-meta-grid"><div class="meta-item pv">👨 الأب: ${esc(s.father)||'غير مسجل'}</div><div class="meta-item pv">👩 الأم: ${esc(s.mother)||'غير مسجل'}</div><div class="meta-item pv" style="grid-column:span 2;">📞 الهاتف: ${esc(s.phone)||'غير مسجل'}</div></div>${ageText ? `<div class="age-display-chip" style="margin-top:6px;">${ageText}</div>` : ''}${s.health ? `<div class="pv" style="font-size:0.75rem;color:#B91C1C;background:#FEE2E2;padding:4px 8px;border-radius:6px;margin-top:6px;font-weight:bold;">🩺 ملاحظات: ${esc(s.health)}</div>` : ''}</div></div>`;
   }).join('');
 }
 
@@ -5679,7 +5698,7 @@ function renderHolidayStatus(){
   const isHoliday = isOfficialHoliday(activeAttendanceDate);
   if(isHoliday){ const holidayName = getOfficialHolidayName(activeAttendanceDate); banner.style.display = 'block'; banner.style.background = 'rgba(217,130,43,0.25)'; banner.style.color = '#7C2D12'; banner.style.border = '1.5px solid #D9822B'; banner.innerHTML = `🎉 عطلة رسمية: <b>${esc(holidayName)}</b>`; formRow.style.display = 'none'; }
   else { banner.style.display = 'none'; formRow.style.display = 'flex'; }
-  if(listContainer){ const entries = Object.entries(appData.officialHolidays || {}).sort(); if(entries.length === 0) listContainer.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:4px;">لا توجد عطل مسجلة</div>'; else listContainer.innerHTML = entries.map(([d, n]) => `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:4px 10px;border-radius:8px;margin-bottom:4px;border:1px solid var(--border);"><span>🎉 <b>${esc(d)}</b> — ${esc(n)}</span><button class="btn btn-danger btn-sm" style="padding:2px 8px;font-size:0.68rem;" onclick="removeOfficialHoliday('${esc(d)}')">إلغاء ✕</button></div>`).join(''); }
+  if(listContainer){ const entries = Object.entries(appData.officialHolidays || {}).sort(); if(entries.length === 0) listContainer.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:4px;">لا توجد عطل مسجلة</div>'; else listContainer.innerHTML = entries.map(([d, n]) => `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:4px 10px;border-radius:8px;margin-bottom:4px;border:1px solid var(--border);"><span>🎉 <b>${esc(d)}</b> — ${esc(n)}</span><button class="btn btn-danger btn-sm" style="padding:2px 8px;font-size:0.68rem;" onclick="removeOfficialHoliday('${jsq(d)}')">إلغاء ✕</button></div>`).join(''); }
 }
 function renderAttendance(){
   const c = document.getElementById('attendanceListContainer'); const inp = document.getElementById('attendanceSelectedDate'); const lbl = document.getElementById('lblAttendanceDateFormatted'); const sumCard = document.getElementById('attendanceSummaryCard');
@@ -5700,7 +5719,7 @@ function renderAttendance(){
   c.innerHTML = appData.students.map(s => {
     const st = dayAtt[s.id];
     if(st === 'present') pCount++; else if(st === 'late') lCount++; else if(st === 'excused') eCount++; else if(st === 'absent') aCount++;
-    return `<div class="list-item" style="border-radius:14px;padding:12px 14px;margin-bottom:8px;"><div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="font-size:0.75rem;margin-top:2px;">${getStatusBadgeHtml(s.status)}</div></div><div class="status-buttons"><button class="status-btn ${st==='present'?'active-present':''}" onclick="soundClick(); setAtt('${esc(s.id)}', 'present')">حاضر ✓</button><button class="status-btn ${st==='late'?'active-late':''}" onclick="soundWarning(); setAtt('${esc(s.id)}', 'late')">متأخر ⏰</button><button class="status-btn ${st==='excused'?'active-excused':''}" onclick="soundClick(); setAtt('${esc(s.id)}', 'excused')">بعذر 📝</button><button class="status-btn ${st==='absent'?'active-absent':''}" onclick="soundWarning(); setAtt('${esc(s.id)}', 'absent')">بدون عذر ❌</button></div>${st === 'absent' ? `<div style="width:100%;display:flex;justify-content:flex-end;margin-top:4px;"><button class="btn btn-sm btn-whatsapp" style="padding:4px 10px;font-size:0.75rem;background:#B91C1C;" onclick="sendUnexcusedAbsenceAlert('${esc(s.id)}')">📩 إشعار للأهل</button>${waTick('attendance', s.id)}</div>` : ''}</div>`;
+    return `<div class="list-item" style="border-radius:14px;padding:12px 14px;margin-bottom:8px;"><div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="font-size:0.75rem;margin-top:2px;">${getStatusBadgeHtml(s.status)}</div></div><div class="status-buttons"><button class="status-btn ${st==='present'?'active-present':''}" onclick="soundClick(); setAtt('${jsq(s.id)}', 'present')">حاضر ✓</button><button class="status-btn ${st==='late'?'active-late':''}" onclick="soundWarning(); setAtt('${jsq(s.id)}', 'late')">متأخر ⏰</button><button class="status-btn ${st==='excused'?'active-excused':''}" onclick="soundClick(); setAtt('${jsq(s.id)}', 'excused')">بعذر 📝</button><button class="status-btn ${st==='absent'?'active-absent':''}" onclick="soundWarning(); setAtt('${jsq(s.id)}', 'absent')">بدون عذر ❌</button></div>${st === 'absent' ? `<div style="width:100%;display:flex;justify-content:flex-end;margin-top:4px;"><button class="btn btn-sm btn-whatsapp" style="padding:4px 10px;font-size:0.75rem;background:#B91C1C;" onclick="sendUnexcusedAbsenceAlert('${jsq(s.id)}')">📩 إشعار للأهل</button>${waTick('attendance', s.id)}</div>` : ''}</div>`;
   }).join('');
   if(sumCard){ sumCard.style.display = 'block'; document.getElementById('attSumPresent').textContent = pCount; document.getElementById('attSumLate').textContent = lCount; document.getElementById('attSumExcused').textContent = eCount; document.getElementById('attSumUnexcused').textContent = aCount; }
 }
@@ -5965,7 +5984,7 @@ function renderClassworkList(){
     const isDone = st === 'done';
     return `<div class="list-item" style="padding:12px;margin-bottom:8px;border-radius:12px;align-items:center;">
       <div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span></div>
-      <button type="button" class="status-btn ${isDone?'active-present':''}" onclick="toggleClassworkStatus('${esc(s.id)}')" style="min-width:130px;padding:8px 12px;font-size:0.8rem;">
+      <button type="button" class="status-btn ${isDone?'active-present':''}" onclick="toggleClassworkStatus('${jsq(s.id)}')" style="min-width:130px;padding:8px 12px;font-size:0.8rem;">
     ${isDone ? '🟢 أنجز الواجب' : '⚪ لم ينجز'}
       </button>
     </div>`;
@@ -6175,7 +6194,7 @@ function renderBehavior(){
   const todayName = getTodayArabicDayName();
   if(schoolDaysList.includes(todayName) && !window.__behaviorDayInitialized){ selectedBehaviorDay = todayName; window.__behaviorDayInitialized = true; }
   const weekDates = getWeekDates(selectedBehaviorWeek);
-  tabsBox.innerHTML = schoolDaysList.map(dName => `<button type="button" class="day-tab-btn ${dName===selectedBehaviorDay?'active':''}" onclick="selectBehaviorDay('${dName}')"><span>${dName}${dName===todayName?' 🟢':''}</span><span class="day-tab-date-sub">${weekDates[dName].short}</span></button>`).join('');
+  tabsBox.innerHTML = schoolDaysList.map(dName => `<button type="button" class="day-tab-btn ${dName===selectedBehaviorDay?'active':''}" onclick="selectBehaviorDay('${jsq(dName)}')"><span>${dName}${dName===todayName?' 🟢':''}</span><span class="day-tab-date-sub">${weekDates[dName].short}</span></button>`).join('');
   const rangeLbl = document.getElementById('lblCurrentWeekRange'); if(rangeLbl){ const sundayStr = weekDates['الأحد'] ? weekDates['الأحد'].short : '--'; const thursdayStr = weekDates['الخميس'] ? weekDates['الخميس'].short : '--'; rangeLbl.textContent = `${sundayStr} إلى ${thursdayStr}`; }
   const lblDay = document.getElementById('lblSelectedDayName'); if(lblDay) lblDay.textContent = selectedBehaviorDay;
   updateWeeklyStarBanner();
@@ -6189,14 +6208,14 @@ function renderBehavior(){
     const score = getBehaviorScore(s.id, selectedBehaviorWeek, selectedBehaviorDay);
     const gData = getBehaviorGradeData(score);
     const activeExpr = selectedBehaviorExpressions[s.id];
-    const exprButtons = BEHAVIOR_QUICK_EXPRESSIONS.map(e => `<button type="button" class="behavior-expression-btn ${activeExpr === e.key ? 'active' : ''}" onclick="setBehaviorExpression('${esc(s.id)}', '${e.key}')"><span>${e.icon}</span><span>${e.label}</span></button>`).join('');
+    const exprButtons = BEHAVIOR_QUICK_EXPRESSIONS.map(e => `<button type="button" class="behavior-expression-btn ${activeExpr === e.key ? 'active' : ''}" onclick="setBehaviorExpression('${jsq(s.id)}', '${jsq(e.key)}')"><span>${e.icon}</span><span>${e.label}</span></button>`).join('');
     const infoDate = (weekDates[selectedBehaviorDay] && weekDates[selectedBehaviorDay].iso) || todayStr;
     return `<div class="list-item" style="padding:12px;margin-bottom:8px;border-radius:12px;flex-direction:column;align-items:stretch;gap:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
         <div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="margin-top:4px;" id="beh_badge_${esc(s.id)}"><span class="grade-badge ${gData.badgeClass}">${gData.grade} — ${score !== '' && score !== undefined ? score : '--'} / 100</span></div></div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <input type="text" inputmode="numeric" class="score-input" placeholder="الدرجة من 100" value="${score}" oninput="onBehaviorChange('${esc(s.id)}', this.value, this)" onkeydown="genericEnterNav(event, '#behaviorListContainer .score-input')" maxlength="3">
-          <button class="btn btn-sm btn-whatsapp" style="padding:7px 10px;font-size:0.75rem;" onclick="sendIndividualBehaviorReport('${esc(s.id)}')">📲 تقرير</button>${waTick('behavior', s.id)}
+          <input type="text" inputmode="numeric" class="score-input" placeholder="الدرجة من 100" value="${score}" oninput="onBehaviorChange('${jsq(s.id)}', this.value, this)" onkeydown="genericEnterNav(event, '#behaviorListContainer .score-input')" maxlength="3">
+          <button class="btn btn-sm btn-whatsapp" style="padding:7px 10px;font-size:0.75rem;" onclick="sendIndividualBehaviorReport('${jsq(s.id)}')">📲 تقرير</button>${waTick('behavior', s.id)}
         </div>
       </div>
       <div>${buildBehaviorInfoHtml(s.id, infoDate)}</div>
@@ -6266,7 +6285,7 @@ function updateSpellingStarBanner(){
   const scored = appData.students.map(s => { const val = curTerm.spelling[s.id]; return { student: s, score: (val !== undefined && val !== null && val !== '') ? parseFloat(val) : null }; }).filter(x => x.score !== null && !isNaN(x.score));
   if(!scored.length){ container.innerHTML = '<div style="text-align:center;font-size:0.8rem;color:var(--text-light);padding:4px;">لم تُرصد علامات اليوم</div>'; return; }
   scored.sort((a,b) => b.score - a.score); const topList = scored.slice(0, 3); const icons = ['🥇 الأول', '🥈 الثاني', '🥉 الثالث'];
-  container.innerHTML = topList.map((item, idx) => `<div class="honors-top-item" style="flex-wrap:wrap;gap:6px;"><span><b>${icons[idx]}</b>: ${genderLabel(item.student.gender)} ${esc(item.student.name)}</span><div style="display:flex;align-items:center;gap:6px;"><b style="color:var(--primary);">${item.score} / 10</b><button class="btn btn-sm" style="padding:4px 8px;font-size:0.72rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${esc(item.student.id)}','spelling')">🎓 شهادة</button></div></div>`).join('');
+  container.innerHTML = topList.map((item, idx) => `<div class="honors-top-item" style="flex-wrap:wrap;gap:6px;"><span><b>${icons[idx]}</b>: ${genderLabel(item.student.gender)} ${esc(item.student.name)}</span><div style="display:flex;align-items:center;gap:6px;"><b style="color:var(--primary);">${item.score} / 10</b><button class="btn btn-sm" style="padding:4px 8px;font-size:0.72rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${jsq(item.student.id)}','spelling')">🎓 شهادة</button></div></div>`).join('');
 }
 function renderSpelling(){
   const c = document.getElementById('spellingListContainer'); if(!c) return;
@@ -6274,7 +6293,7 @@ function renderSpelling(){
   if(!appData.students || !appData.students.length){ c.innerHTML = '<p style="text-align:center;color:var(--text-light);padding:14px;">لا يوجد تلاميذ</p>'; return; }
   const searchVal = (document.getElementById('spellingSearchInput')?.value || '').trim().toLowerCase();
   const filtered = appData.students.filter(s => s.name.toLowerCase().includes(searchVal));
-  c.innerHTML = filtered.map(s => { const score = curTerm.spelling[s.id] !== undefined ? curTerm.spelling[s.id] : ''; const gData = getSpellingGradeData(score); return `<div class="list-item" style="padding:12px;margin-bottom:8px;border-radius:12px;"><div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="margin-top:4px;" id="spell_badge_${esc(s.id)}"><span class="grade-badge ${gData.badgeClass}">${gData.grade}</span></div></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><input type="text" inputmode="decimal" class="score-input" placeholder="--" value="${score}" oninput="onSpellingChange('${esc(s.id)}', this.value, this)" onkeydown="genericEnterNav(event, '#spellingListContainer .score-input')" maxlength="4"><button class="btn btn-sm btn-whatsapp" style="padding:7px 10px;font-size:0.75rem;" onclick="sendIndividualSpellingReport('${esc(s.id)}')">📲 تقرير</button>${waTick('spelling', s.id)}<button class="btn btn-sm" style="padding:7px 10px;font-size:0.75rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${esc(s.id)}','spelling')">🎓 شهادة</button></div></div>`; }).join('');
+  c.innerHTML = filtered.map(s => { const score = curTerm.spelling[s.id] !== undefined ? curTerm.spelling[s.id] : ''; const gData = getSpellingGradeData(score); return `<div class="list-item" style="padding:12px;margin-bottom:8px;border-radius:12px;"><div style="flex:1;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="margin-top:4px;" id="spell_badge_${esc(s.id)}"><span class="grade-badge ${gData.badgeClass}">${gData.grade}</span></div></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><input type="text" inputmode="decimal" class="score-input" placeholder="--" value="${score}" oninput="onSpellingChange('${jsq(s.id)}', this.value, this)" onkeydown="genericEnterNav(event, '#spellingListContainer .score-input')" maxlength="4"><button class="btn btn-sm btn-whatsapp" style="padding:7px 10px;font-size:0.75rem;" onclick="sendIndividualSpellingReport('${jsq(s.id)}')">📲 تقرير</button>${waTick('spelling', s.id)}<button class="btn btn-sm" style="padding:7px 10px;font-size:0.75rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${jsq(s.id)}','spelling')">🎓 شهادة</button></div></div>`; }).join('');
 }
 function onSpellingChange(sid, val, inputEl){
   const curTerm = getCurTermData();
@@ -6346,7 +6365,7 @@ function renderQuran(){
     const pMap = (appData.quranProgress && appData.quranProgress[s.id]) || {};
     let memCount = 0, revCount = 0, unmemCount = 0;
     surahs.forEach(surah => { const st = pMap[surah]; if(st === 'memorized') memCount++; else if(st === 'review') revCount++; else if(st === 'unmemorized') unmemCount++; });
-    return `<div class="student-card-details" style="margin-bottom:12px;padding:14px;border-radius:14px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px dashed var(--border);padding-bottom:8px;margin-bottom:10px;"><div><b>${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.75rem;margin-top:2px;"><span style="color:#15803D;font-weight:bold;">حفظ: ${memCount}</span> | <span style="color:#B45309;font-weight:bold;">مراجعة: ${revCount}</span> | <span style="color:#B91C1C;font-weight:bold;">لم يحفظ: ${unmemCount}</span></div></div><button class="btn btn-sm btn-whatsapp" style="padding:5px 10px;font-size:0.75rem;" onclick="sendIndividualQuranReport('${esc(s.id)}')">📲 إرسال للأهل</button>${waTick('quran', s.id)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${surahs.map(surah => { const state = pMap[surah] || 'none'; let stateClass = 'state-none'; let icon = '⚪'; if(state === 'memorized'){ stateClass = 'state-memorized'; icon = '🟢'; } else if(state === 'review'){ stateClass = 'state-review'; icon = '🟡'; } else if(state === 'unmemorized'){ stateClass = 'state-unmemorized'; icon = '🔴'; } return `<button type="button" class="surah-tag-btn ${stateClass}" data-sid="${esc(s.id)}" data-surah="${esc(surah)}" onclick="onSurahTagClick(this)"><span>${icon}</span><span>${esc(surah)}</span></button>`; }).join('')}</div></div>`;
+    return `<div class="student-card-details" style="margin-bottom:12px;padding:14px;border-radius:14px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px dashed var(--border);padding-bottom:8px;margin-bottom:10px;"><div><b>${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.75rem;margin-top:2px;"><span style="color:#15803D;font-weight:bold;">حفظ: ${memCount}</span> | <span style="color:#B45309;font-weight:bold;">مراجعة: ${revCount}</span> | <span style="color:#B91C1C;font-weight:bold;">لم يحفظ: ${unmemCount}</span></div></div><button class="btn btn-sm btn-whatsapp" style="padding:5px 10px;font-size:0.75rem;" onclick="sendIndividualQuranReport('${jsq(s.id)}')">📲 إرسال للأهل</button>${waTick('quran', s.id)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${surahs.map(surah => { const state = pMap[surah] || 'none'; let stateClass = 'state-none'; let icon = '⚪'; if(state === 'memorized'){ stateClass = 'state-memorized'; icon = '🟢'; } else if(state === 'review'){ stateClass = 'state-review'; icon = '🟡'; } else if(state === 'unmemorized'){ stateClass = 'state-unmemorized'; icon = '🔴'; } return `<button type="button" class="surah-tag-btn ${stateClass}" data-sid="${esc(s.id)}" data-surah="${esc(surah)}" onclick="onSurahTagClick(this)"><span>${icon}</span><span>${esc(surah)}</span></button>`; }).join('')}</div></div>`;
   }).join('');
 }
 function addNewSurahToCurriculum(){
@@ -6452,7 +6471,7 @@ function renderBookDistribution(){
   c.innerHTML = filteredStudents.map(s => {
     let delCount = 0; list.forEach(b => { if(isBookDelivered(activeBookTerm, s.id, b)) delCount++; });
     const isAll = delCount === list.length;
-    return `<div class="student-card-details" style="margin-bottom:12px;padding:14px;border-radius:14px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px dashed var(--border);padding-bottom:8px;margin-bottom:10px;"><div><b>${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.75rem;margin-top:2px;"><span style="color:${isAll?'#15803D':'#B45309'};font-weight:bold;">استلم [ ${delCount} من ${list.length} ]</span></div></div><div style="display:flex;gap:4px;"><button class="btn btn-sm btn-outline" style="font-size:0.72rem;padding:4px 8px;" onclick="deliverAllBooksToStudent(${activeBookTerm}, '${esc(s.id)}')">تسليم الكل ✅</button><button class="btn btn-sm btn-whatsapp" style="font-size:0.72rem;padding:4px 8px;" onclick="sendStudentBookAlert(${activeBookTerm}, '${esc(s.id)}')">📲 تنبيه</button>${waTick('books', s.id)}</div></div><div class="books-grid-layout">${list.map(bookName => { const delivered = isBookDelivered(activeBookTerm, s.id, bookName); return `<div class="book-check-item ${delivered?'delivered':'not-delivered'}" data-term="${activeBookTerm}" data-sid="${esc(s.id)}" data-book="${esc(bookName)}" onclick="onBookCheckClick(this)"><span>📖 ${esc(bookName)}</span><span>${delivered ? '🟢 مستلم' : '⚪ لم يستلم'}</span></div>`; }).join('')}</div></div>`;
+    return `<div class="student-card-details" style="margin-bottom:12px;padding:14px;border-radius:14px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px dashed var(--border);padding-bottom:8px;margin-bottom:10px;"><div><b>${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.75rem;margin-top:2px;"><span style="color:${isAll?'#15803D':'#B45309'};font-weight:bold;">استلم [ ${delCount} من ${list.length} ]</span></div></div><div style="display:flex;gap:4px;"><button class="btn btn-sm btn-outline" style="font-size:0.72rem;padding:4px 8px;" onclick="deliverAllBooksToStudent(${activeBookTerm}, '${jsq(s.id)}')">تسليم الكل ✅</button><button class="btn btn-sm btn-whatsapp" style="font-size:0.72rem;padding:4px 8px;" onclick="sendStudentBookAlert(${activeBookTerm}, '${jsq(s.id)}')">📲 تنبيه</button>${waTick('books', s.id)}</div></div><div class="books-grid-layout">${list.map(bookName => { const delivered = isBookDelivered(activeBookTerm, s.id, bookName); return `<div class="book-check-item ${delivered?'delivered':'not-delivered'}" data-term="${activeBookTerm}" data-sid="${esc(s.id)}" data-book="${esc(bookName)}" onclick="onBookCheckClick(this)"><span>📖 ${esc(bookName)}</span><span>${delivered ? '🟢 مستلم' : '⚪ لم يستلم'}</span></div>`; }).join('')}</div></div>`;
   }).join('');
 }
 function shareBookDistributionReport(){
@@ -6545,8 +6564,8 @@ function buildFundRowHtml(s, paid, target){
   else if(isPartial){ badgeClass = 'badge-fair'; badgeText = '⏳ غير مكتمل'; infoText = `مدفوع: ${paid.toLocaleString()} | متبقي: ${remaining.toLocaleString()}`; infoColor = '#B45309'; }
   else { badgeClass = 'badge-weak'; badgeText = 'لم يُسدد'; infoText = `المطلوب: ${target.toLocaleString()} ل.س`; infoColor = '#B91C1C'; }
   const hasPhone = formatWhatsAppNumber(s.phone).length >= 11;
-  const alertBtn = hasPhone ? `<button class="btn btn-sm btn-whatsapp" style="padding:5px 9px;font-size:0.72rem;" onclick="sendIndividualFundAlert('${esc(s.id)}')">📲 إشعار</button>${waTick('fund', s.id)}` : `<button class="btn btn-sm" style="padding:5px 9px;font-size:0.72rem;background:#E2E8F0;color:#64748B;border:1px solid #CBD5E1;" disabled>📵</button>`;
-  return `<div class="list-item" id="fund_row_${esc(s.id)}" style="align-items:flex-start;"><div style="flex:1;min-width:150px;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="grade-badge ${badgeClass}" id="fund_badge_${esc(s.id)}" onclick="toggleFundComplete('${esc(s.id)}')" style="cursor:pointer;">${badgeText}</span><span style="font-size:0.72rem;color:${infoColor};font-weight:bold;" id="fund_rem_${esc(s.id)}">${infoText}</span></div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><input type="number" inputmode="numeric" class="score-input" style="width:100px;" value="${paid}" id="fund_inp_${esc(s.id)}" oninput="updateFundPayment('${esc(s.id)}', this.value)" placeholder="0">${alertBtn}</div></div>`;
+  const alertBtn = hasPhone ? `<button class="btn btn-sm btn-whatsapp" style="padding:5px 9px;font-size:0.72rem;" onclick="sendIndividualFundAlert('${jsq(s.id)}')">📲 إشعار</button>${waTick('fund', s.id)}` : `<button class="btn btn-sm" style="padding:5px 9px;font-size:0.72rem;background:#E2E8F0;color:#64748B;border:1px solid #CBD5E1;" disabled>📵</button>`;
+  return `<div class="list-item" id="fund_row_${esc(s.id)}" style="align-items:flex-start;"><div style="flex:1;min-width:150px;"><span>${genderLabel(s.gender)} <b>${esc(s.name)}</b></span><div style="margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="grade-badge ${badgeClass}" id="fund_badge_${esc(s.id)}" onclick="toggleFundComplete('${jsq(s.id)}')" style="cursor:pointer;">${badgeText}</span><span style="font-size:0.72rem;color:${infoColor};font-weight:bold;" id="fund_rem_${esc(s.id)}">${infoText}</span></div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><input type="number" inputmode="numeric" class="score-input" style="width:100px;" value="${paid}" id="fund_inp_${esc(s.id)}" oninput="updateFundPayment('${jsq(s.id)}', this.value)" placeholder="0">${alertBtn}</div></div>`;
 }
 function updateFundRowLive(sid, paid, target){
   const remaining = Math.max(0, target - paid); const isComplete = paid >= target; const isPartial = paid > 0 && !isComplete;
@@ -6618,7 +6637,7 @@ function renderNotes(){
   const catInfo = { normal: { label: '🟢 عادية', color: '#15803D', bg: '#DCFCE7', border: '#86EFAC' }, urgent: { label: '🔴 عاجلة', color: '#B91C1C', bg: '#FEE2E2', border: '#FCA5A5' }, act: { label: '🟡 نشاط', color: '#B45309', bg: '#FEF3C7', border: '#FCD34D' } };
   c.innerHTML = appData.notes.map(n => {
     const info = catInfo[n.category] || catInfo.normal;
-    return `<div class="note-item" style="padding:12px;border-radius:var(--radius-sm);background:var(--bg);border:1px solid var(--border);margin-bottom:8px;border-right:4px solid ${info.border};"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;"><span style="background:${info.bg};color:${info.color};padding:2px 8px;border-radius:8px;font-size:0.7rem;font-weight:800;">${info.label}</span></div><p style="margin-bottom:8px;line-height:1.7;">${esc(n.text)}</p><button class="btn btn-danger btn-sm" onclick="removeNote('${esc(n.id)}')">حذف</button></div>`;
+    return `<div class="note-item" style="padding:12px;border-radius:var(--radius-sm);background:var(--bg);border:1px solid var(--border);margin-bottom:8px;border-right:4px solid ${info.border};"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;"><span style="background:${info.bg};color:${info.color};padding:2px 8px;border-radius:8px;font-size:0.7rem;font-weight:800;">${info.label}</span></div><p style="margin-bottom:8px;line-height:1.7;">${esc(n.text)}</p><button class="btn btn-danger btn-sm" onclick="removeNote('${jsq(n.id)}')">حذف</button></div>`;
   }).join('');
 }
 function addNewNote(){ soundClick(); const inp = document.getElementById('noteInputText'); if(!inp.value.trim()) return; if(!appData.notes) appData.notes = []; appData.notes.unshift({ id: 'n_' + Date.now(), text: inp.value.trim(), category: document.getElementById('noteCategory').value }); inp.value = ''; saveData(); renderNotes(); soundSuccess(); showToast('📌 تم التدوين'); }
@@ -6787,7 +6806,7 @@ function stopTimerAlarm(){ clearInterval(timerAlarmInterval); const disp = docum
 
 function openReminderModal(){ openModal('reminderModal'); renderActiveReminders(); }
 function setNewReminder(){ soundClick(); const title = document.getElementById('remTitle').value.trim(); const time = document.getElementById('remTime').value; if(!title){ showToast('⚠️ اكتبي التذكير'); return; } if(!appData.reminders) appData.reminders = []; appData.reminders.push({ id: 'r_' + Date.now(), title, time, triggered: false }); document.getElementById('remTitle').value = ''; saveData(); renderActiveReminders(); soundSuccess(); showToast('🔔 تم التثبيت'); }
-function renderActiveReminders(){ const c = document.getElementById('activeRemindersList'); if(!c) return; if(!appData.reminders || !appData.reminders.length){ c.innerHTML = '<div style="text-align:center;font-size:0.8rem;color:var(--text-light);padding:6px;">لا توجد تذكيرات</div>'; return; } c.innerHTML = appData.reminders.map(r => `<div class="list-item" style="padding:8px 12px;margin-bottom:6px;"><span style="font-size:0.85rem;">⏰ <b>${esc(r.time)}</b> — ${esc(r.title)}</span><button class="btn btn-sm btn-danger" style="padding:3px 8px;font-size:0.7rem;" onclick="removeReminder('${esc(r.id)}')">حذف ✕</button></div>`).join(''); }
+function renderActiveReminders(){ const c = document.getElementById('activeRemindersList'); if(!c) return; if(!appData.reminders || !appData.reminders.length){ c.innerHTML = '<div style="text-align:center;font-size:0.8rem;color:var(--text-light);padding:6px;">لا توجد تذكيرات</div>'; return; } c.innerHTML = appData.reminders.map(r => `<div class="list-item" style="padding:8px 12px;margin-bottom:6px;"><span style="font-size:0.85rem;">⏰ <b>${esc(r.time)}</b> — ${esc(r.title)}</span><button class="btn btn-sm btn-danger" style="padding:3px 8px;font-size:0.7rem;" onclick="removeReminder('${jsq(r.id)}')">حذف ✕</button></div>`).join(''); }
 function removeReminder(rid){ appData.reminders = (appData.reminders || []).filter(x => x.id !== rid); saveData(); renderActiveReminders(); soundClick(); }
 
 let currentHonorsMode = 'daily';
@@ -6805,7 +6824,7 @@ function renderHonorsContent(){
   list.innerHTML = rated.map((item, idx) => {
     let rankBadge = idx === 0 ? '🥇 الأول' : idx === 1 ? '🥈 الثاني' : idx === 2 ? '🥉 الثالث' : '⭐ متميز';
     let maxScore = currentHonorsMode === 'daily' ? '100' : '500';
-    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--primary-light);border-radius:12px;margin-bottom:8px;border:1px solid var(--border);gap:6px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:1.1rem;font-weight:bold;">${rankBadge}</span><b style="color:var(--primary-dark);">${genderLabel(item.student.gender)} ${esc(item.student.name)}</b></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="grade-badge ${item.count>0?'badge-excellent':'badge-unrecorded'}" style="font-size:0.85rem;">${item.count>0?item.score:'--'} / ${maxScore} ⭐</span><button class="btn btn-sm" style="padding:5px 10px;font-size:0.72rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${esc(item.student.id)}','behavior')">🎓 شهادة</button></div></div>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--primary-light);border-radius:12px;margin-bottom:8px;border:1px solid var(--border);gap:6px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:1.1rem;font-weight:bold;">${rankBadge}</span><b style="color:var(--primary-dark);">${genderLabel(item.student.gender)} ${esc(item.student.name)}</b></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="grade-badge ${item.count>0?'badge-excellent':'badge-unrecorded'}" style="font-size:0.85rem;">${item.count>0?item.score:'--'} / ${maxScore} ⭐</span><button class="btn btn-sm" style="padding:5px 10px;font-size:0.72rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openCertificateModal('${jsq(item.student.id)}','behavior')">🎓 شهادة</button></div></div>`;
   }).join('');
 }
 
@@ -6829,7 +6848,7 @@ function saveProfileSettings(){
 let currentExamSubjectKey = OFFICIAL_SUBJECTS[0].key;
 function renderExamsPage(){
   const tabsBox = document.getElementById('examSubjectTabsContainer');
-  if(tabsBox){ tabsBox.innerHTML = OFFICIAL_SUBJECTS.map(s => `<button type="button" class="exam-subject-tab ${s.key===currentExamSubjectKey?'active':''}" onclick="switchExamSubject('${s.key}')"><span>${s.icon}</span><span>${s.shortName}</span></button>`).join(''); }
+  if(tabsBox){ tabsBox.innerHTML = OFFICIAL_SUBJECTS.map(s => `<button type="button" class="exam-subject-tab ${s.key===currentExamSubjectKey?'active':''}" onclick="switchExamSubject('${jsq(s.key)}')"><span>${s.icon}</span><span>${s.shortName}</span></button>`).join(''); }
   const titleEl = document.getElementById('currentSubjectTitle');
   const sub = OFFICIAL_SUBJECTS.find(s => s.key === currentExamSubjectKey);
   if(titleEl && sub) titleEl.innerHTML = `${sub.icon} المادة الحالية: <b>${sub.name}</b> (من ${sub.max})`;
@@ -6876,7 +6895,7 @@ function renderExamsList(){
     const avg = totalData.count > 0 ? (totalData.total / totalData.count).toFixed(1) : '—';
     const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏅';
     const rankHtml = rank ? `<span class="grade-badge badge-certificate" style="font-size:0.68rem;">${rankIcon} المرتبة ${rank}/${rankedCount}</span>` : '';
-    return `<div class="exam-score-row"><div style="flex:1;min-width:120px;"><b style="font-size:0.9rem;">${genderLabel(s.gender)} ${esc(s.name)}</b><div id="exam_info_${esc(s.id)}"><div style="font-size:0.7rem;color:var(--text-light);margin-top:2px;">المجموع: <b style="color:${totalData.isComplete?'#15803D':'#B45309'};">${totalData.total}</b> / 1100 — المعدل: <b style="color:var(--primary);">${avg}</b> (${totalData.count}/11)</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">${rankHtml}</div></div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><input type="number" inputmode="decimal" min="0" max="100" class="exam-score-input" value="${score}" placeholder="--" oninput="onExamScoreChange('${esc(s.id)}', this.value)" onkeydown="examInputKeydown(event, '${esc(s.id)}')" id="exam_inp_${esc(s.id)}_${currentExamSubjectKey}"><button class="btn btn-sm btn-whatsapp" style="padding:6px 10px;font-size:0.7rem;" onclick="sendIndividualExamNotification('${esc(s.id)}')">📲 إشعار</button>${waTick('exams', s.id)}<button class="btn btn-sm" style="padding:6px 10px;font-size:0.7rem;background:linear-gradient(135deg,#1E40AF,#3B82F6);color:#fff;font-weight:800;" onclick="openIndividualReport('${esc(s.id)}')">🎓 جلاء</button><button class="btn btn-sm" style="padding:6px 10px;font-size:0.7rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openParentReport('${esc(s.id)}')">📋 بطاقة علامات</button></div></div>`;
+    return `<div class="exam-score-row"><div style="flex:1;min-width:120px;"><b style="font-size:0.9rem;">${genderLabel(s.gender)} ${esc(s.name)}</b><div id="exam_info_${esc(s.id)}"><div style="font-size:0.7rem;color:var(--text-light);margin-top:2px;">المجموع: <b style="color:${totalData.isComplete?'#15803D':'#B45309'};">${totalData.total}</b> / 1100 — المعدل: <b style="color:var(--primary);">${avg}</b> (${totalData.count}/11)</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">${rankHtml}</div></div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><input type="number" inputmode="decimal" min="0" max="100" class="exam-score-input" value="${score}" placeholder="--" oninput="onExamScoreChange('${jsq(s.id)}', this.value)" onkeydown="examInputKeydown(event, '${jsq(s.id)}')" id="exam_inp_${esc(s.id)}_${currentExamSubjectKey}"><button class="btn btn-sm btn-whatsapp" style="padding:6px 10px;font-size:0.7rem;" onclick="sendIndividualExamNotification('${jsq(s.id)}')">📲 إشعار</button>${waTick('exams', s.id)}<button class="btn btn-sm" style="padding:6px 10px;font-size:0.7rem;background:linear-gradient(135deg,#1E40AF,#3B82F6);color:#fff;font-weight:800;" onclick="openIndividualReport('${jsq(s.id)}')">🎓 جلاء</button><button class="btn btn-sm" style="padding:6px 10px;font-size:0.7rem;background:linear-gradient(135deg,#B45309,#D4AF37);color:#fff;font-weight:800;" onclick="openParentReport('${jsq(s.id)}')">📋 بطاقة علامات</button></div></div>`;
   }).join('');
 }
 let _examRankDebounceTimers = {};
@@ -7033,7 +7052,7 @@ function renderQuizzesPage(){
     numTabs.innerHTML = `<button type="button" class="day-tab-btn ${selectedQuizNumber==='first'?'active':''}" onclick="switchQuizNumber('first')"><span>📝 المذاكرة الأولى</span></button><button type="button" class="day-tab-btn ${selectedQuizNumber==='second'?'active':''}" onclick="switchQuizNumber('second')"><span>📝 المذاكرة الثانية</span></button>`;
   }
   const tabsBox = document.getElementById('quizSubjectTabsContainer');
-  if(tabsBox){ tabsBox.innerHTML = OFFICIAL_SUBJECTS.map(s => `<button type="button" class="exam-subject-tab ${s.key===currentQuizSubjectKey?'active':''}" onclick="switchQuizSubject('${s.key}')"><span>${s.icon}</span><span>${s.shortName}</span></button>`).join(''); }
+  if(tabsBox){ tabsBox.innerHTML = OFFICIAL_SUBJECTS.map(s => `<button type="button" class="exam-subject-tab ${s.key===currentQuizSubjectKey?'active':''}" onclick="switchQuizSubject('${jsq(s.key)}')"><span>${s.icon}</span><span>${s.shortName}</span></button>`).join(''); }
   const listBox = document.getElementById('quizzesListContainer'); if(!listBox) return;
   const searchVal = (document.getElementById('quizSearchInput')?.value || '').trim().toLowerCase();
   const filtered = appData.students.filter(s => s.name.toLowerCase().includes(searchVal));
@@ -7041,7 +7060,7 @@ function renderQuizzesPage(){
   listBox.innerHTML = filtered.map(s => {
     const score = getQuizScore(s.id, currentQuizSubjectKey);
     const totalData = getStudentQuizSubjectTotal(s.id);
-    return `<div class="exam-score-row"><div style="flex:1;min-width:120px;"><b style="font-size:0.9rem;">${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.7rem;color:var(--text-light);margin-top:2px;">مجموع المذاكرتين بهذه المادة: <b style="color:var(--primary);">${totalData.total}</b> / ${QUIZ_MAX_PER_SUBJECT*2} (${totalData.count}/2)</div></div><input type="number" inputmode="decimal" min="0" max="${QUIZ_MAX_PER_SUBJECT}" class="exam-score-input" value="${score}" placeholder="--" oninput="onQuizScoreChange('${esc(s.id)}', this.value)"></div>`;
+    return `<div class="exam-score-row"><div style="flex:1;min-width:120px;"><b style="font-size:0.9rem;">${genderLabel(s.gender)} ${esc(s.name)}</b><div style="font-size:0.7rem;color:var(--text-light);margin-top:2px;">مجموع المذاكرتين بهذه المادة: <b style="color:var(--primary);">${totalData.total}</b> / ${QUIZ_MAX_PER_SUBJECT*2} (${totalData.count}/2)</div></div><input type="number" inputmode="decimal" min="0" max="${QUIZ_MAX_PER_SUBJECT}" class="exam-score-input" value="${score}" placeholder="--" oninput="onQuizScoreChange('${jsq(s.id)}', this.value)"></div>`;
   }).join('');
 }
 function shareQuizzesReport(){
@@ -7246,7 +7265,7 @@ function openBulkSend(type){
   if(!appData.students || !appData.students.length){ list.innerHTML = '<p style="text-align:center;color:var(--text-light);padding:14px;">لا يوجد تلاميذ</p>'; openModal('bulkSendModal'); return; }
   list.innerHTML = appData.students.map(s => {
     const hasPhone = formatWhatsAppNumber(s.phone).length >= 11;
-    return `<div class="list-item" style="padding:10px 12px;margin-bottom:6px;"><div style="flex:1;min-width:130px;"><b style="font-size:0.85rem;">${genderLabel(s.gender)} ${esc(s.name)}</b> ${waTick(type, s.id)}<div class="pv" style="font-size:0.72rem;color:var(--text-light);margin-top:2px;">📞 ${esc(s.phone)||'غير مسجل'}</div></div><button class="btn btn-sm ${hasPhone?'btn-whatsapp':'btn-outline'}" ${hasPhone?'':'disabled'} data-wabtn="${esc(type)}|${esc(s.id)}" onclick="bulkSendOne('${esc(s.id)}', '${type}')" style="font-size:0.75rem;padding:6px 14px;min-width:90px;">${waIsSent(type, s.id) ? '🔁 إعادة' : '📲 إرسال'}</button></div>`;
+    return `<div class="list-item" style="padding:10px 12px;margin-bottom:6px;"><div style="flex:1;min-width:130px;"><b style="font-size:0.85rem;">${genderLabel(s.gender)} ${esc(s.name)}</b> ${waTick(type, s.id)}<div class="pv" style="font-size:0.72rem;color:var(--text-light);margin-top:2px;">📞 ${esc(s.phone)||'غير مسجل'}</div></div><button class="btn btn-sm ${hasPhone?'btn-whatsapp':'btn-outline'}" ${hasPhone?'':'disabled'} data-wabtn="${esc(type)}|${esc(s.id)}" onclick="bulkSendOne('${jsq(s.id)}', '${jsq(type)}')" style="font-size:0.75rem;padding:6px 14px;min-width:90px;">${waIsSent(type, s.id) ? '🔁 إعادة' : '📲 إرسال'}</button></div>`;
   }).join('');
   openModal('bulkSendModal');
 }
@@ -8156,9 +8175,9 @@ function renderSeatingChart(){
       const key = `${r}_${c}`; const sid = seats[key];
       const student = sid ? appData.students.find(s => s.id === sid) : null;
       if(student){
-        cells += `<div class="seat-slot filled" onclick="placeStudentInSeat('${key}')">${student.gender==='female'?'👧':'👦'}<br>${esc(student.name)}<span class="seat-remove" onclick="clearSeat('${key}', event)">✕</span></div>`;
+        cells += `<div class="seat-slot filled" onclick="placeStudentInSeat('${jsq(key)}')">${student.gender==='female'?'👧':'👦'}<br>${esc(student.name)}<span class="seat-remove" onclick="clearSeat('${jsq(key)}', event)">✕</span></div>`;
       } else {
-        cells += `<div class="seat-slot" onclick="placeStudentInSeat('${key}')">+</div>`;
+        cells += `<div class="seat-slot" onclick="placeStudentInSeat('${jsq(key)}')">+</div>`;
       }
     }
   }
@@ -8166,7 +8185,7 @@ function renderSeatingChart(){
   const assignedIds = new Set(Object.values(seats));
   const unassigned = appData.students.filter(s => !assignedIds.has(s.id));
   if(!unassigned.length){ pool.innerHTML = '<div style="text-align:center;color:var(--text-light);font-size:.8rem;padding:6px;width:100%;">✅ تم توزيع جميع التلاميذ</div>'; return; }
-  pool.innerHTML = unassigned.map(s => `<div class="seat-pool-chip ${selectedSeatStudentId===s.id?'selected':''}" onclick="selectStudentForSeat('${esc(s.id)}')">${genderLabel(s.gender)} ${esc(s.name)}</div>`).join('');
+  pool.innerHTML = unassigned.map(s => `<div class="seat-pool-chip ${selectedSeatStudentId===s.id?'selected':''}" onclick="selectStudentForSeat('${jsq(s.id)}')">${genderLabel(s.gender)} ${esc(s.name)}</div>`).join('');
 }
 function shareSeatingChart(){
   soundClick();
@@ -8230,10 +8249,10 @@ function renderInstantPoints(){
   const filtered = appData.students.filter(s => s.name.toLowerCase().includes(searchVal));
   const scores = appData.instantPoints.scores;
   c.innerHTML = filtered.map(s => `<div class="points-row">
-    <button type="button" class="points-btn minus" onclick="addInstantPoint('${esc(s.id)}', -1)">−</button>
+    <button type="button" class="points-btn minus" onclick="addInstantPoint('${jsq(s.id)}', -1)">−</button>
     <div class="points-count" id="ip_count_${esc(s.id)}">${scores[s.id] || 0}</div>
     <div class="points-name">${genderLabel(s.gender)} ${esc(s.name)}</div>
-    <button type="button" class="points-btn plus" onclick="addInstantPoint('${esc(s.id)}', 1)">⭐ +</button>
+    <button type="button" class="points-btn plus" onclick="addInstantPoint('${jsq(s.id)}', 1)">⭐ +</button>
   </div>`).join('');
 }
 
@@ -8300,8 +8319,8 @@ function renderRewardsStoreModal(){
     listBox.innerHTML = items.map(it => `<div class="creport-row" style="align-items:center;">
       <span>${it.icon||'🎁'} ${esc(it.name)} — <b>${it.cost}</b> نقطة</span>
       <div style="display:flex;gap:4px;">
-        <button type="button" class="btn btn-sm btn-success" onclick="redeemReward('${it.id}')">استبدال ✅</button>
-        <button type="button" class="btn btn-sm btn-danger" onclick="removeRewardsStoreItem('${it.id}')">حذف</button>
+        <button type="button" class="btn btn-sm btn-success" onclick="redeemReward('${jsq(it.id)}')">استبدال ✅</button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeRewardsStoreItem('${jsq(it.id)}')">حذف</button>
       </div>
     </div>`).join('');
   }
@@ -8622,7 +8641,7 @@ function renderCurriculum(){
   const progLbl = document.getElementById('currProgressLabel'); const progFill = document.getElementById('currProgressFill');
   const remLbl = document.getElementById('currRemainingLabel'); const examInput = document.getElementById('currExamDateInput');
   if(!tabsBox || !listBox) return;
-  tabsBox.innerHTML = CURRICULUM_SUBJECTS.map(sub => `<button type="button" class="day-tab-btn ${selectedCurriculumSubject===sub.key?'active':''}" onclick="selectCurriculumSubject('${sub.key}')"><span>${sub.icon} ${sub.name}</span></button>`).join('');
+  tabsBox.innerHTML = CURRICULUM_SUBJECTS.map(sub => `<button type="button" class="day-tab-btn ${selectedCurriculumSubject===sub.key?'active':''}" onclick="selectCurriculumSubject('${jsq(sub.key)}')"><span>${sub.icon} ${sub.name}</span></button>`).join('');
   const subj = ensureCurriculumSubject();
   if(examInput) examInput.value = subj.examDate || '';
   const total = subj.lessons.length; const doneCount = subj.lessons.filter(l => l.done).length;
@@ -8634,7 +8653,7 @@ function renderCurriculum(){
     remLbl.textContent = diffDays >= 0 ? `📆 متبقي ${diffDays} يوم على الامتحان — لم يُنجز بعد: ${total - doneCount} درس` : `⚠️ موعد الامتحان قد مضى`;
   } else { remLbl.textContent = total ? `لم يُنجز بعد: ${total - doneCount} درس` : ''; }
   if(!total){ listBox.innerHTML = genderText('<p style="text-align:center;color:var(--text-light);padding:14px;">أضيفي دروس هذه المادة أعلاه</p>'); return; }
-  listBox.innerHTML = subj.lessons.map(l => `<div class="curr-lesson-item ${l.done?'done':''}" onclick="toggleCurriculumLesson('${l.id}')"><span>${l.done?'✅':'⚪'} ${esc(l.name)}</span><span onclick="removeCurriculumLesson('${l.id}', event)" style="color:var(--danger);font-weight:900;">✕</span></div>`).join('');
+  listBox.innerHTML = subj.lessons.map(l => `<div class="curr-lesson-item ${l.done?'done':''}" onclick="toggleCurriculumLesson('${jsq(l.id)}')"><span>${l.done?'✅':'⚪'} ${esc(l.name)}</span><span onclick="removeCurriculumLesson('${jsq(l.id)}', event)" style="color:var(--danger);font-weight:900;">✕</span></div>`).join('');
 }
 
 /* ============================================================
@@ -8935,7 +8954,13 @@ document.documentElement.style.overscrollBehaviorY = 'none';
     function savePw(rec){
       api('/auth/v1/user', { method: 'PUT', token: rec.access_token, body: { password: pw } }).then(function(res){
         setBusy(false, 'authResetBtn', '', 'حفظ كلمة المرور والدخول');
-        if(res.ok){ recovery = null; onSession(rec, '✅ تم تغيير كلمة المرور'); return; }
+        if(res.ok){
+          recovery = null;
+          if(!rec.fromLink){ onSession(rec, '✅ تم تغيير كلمة المرور'); return; }
+          if(loadSession()){ location.reload(); return; }
+          $('authResetPw').value = ''; $('authResetPw2').value = '';
+          setView('login'); showMsg('تم تغيير كلمة المرور. سجّلي الدخول بها.', 'ok'); return;
+        }
         if(res.status === 401 || res.status === 403){ recovery = null; setView('forgot'); }
         showMsg(errText(res), 'err');
       });
@@ -8997,12 +9022,15 @@ document.documentElement.style.overscrollBehaviorY = 'none';
     }
     var data = { access_token: token, refresh_token: rt, expires_in: p.get('expires_in'), expires_at: p.get('expires_at') };
     if(type === 'recovery'){
-      recovery = makeSession(data); lock(); setView('reset');
+      recovery = makeSession(data); recovery.fromLink = true; lock(); setView('reset');
       showMsg('تم التحقق من الرابط. اختاري كلمة مرور جديدة.', 'info');
       return true;
     }
-    if(rt){ saveSession(makeSession(data)); unlock(); scheduleRefresh(); toast('✅ تم تفعيل بريدك الإلكتروني'); return true; }
-    return false;
+    /* لا نقبل جلسة دخول قادمة من رابط: قد يكون لحساب شخص آخر فتُرفع بياناتك إليه */
+    if(loadSession()) return false;
+    lock(); setView('login');
+    showMsg('تم تأكيد بريدك. سجّلي الدخول بكلمة المرور للمتابعة.', 'ok');
+    return true;
   }
 
   /* ---------- الربط والتشغيل ---------- */
@@ -9056,8 +9084,10 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   var PRE_CLOUD_KEY = 'malaz_pre_cloud_backup';
   var NOTICE_KEY = 'malaz_sync_notice';
   var VOLATILE_PREFIXES = ['malaz_auto_snapshot_'];
-  var VOLATILE_KEYS = ['malaz_pre_restore_backup', PRE_CLOUD_KEY];
+  var VOLATILE_KEYS = ['malaz_pre_restore_backup', 'malaz_prerestore_snapshot', 'malaz_cloud_before_overwrite', PRE_CLOUD_KEY];
   var MAX_BYTES = 4 * 1024 * 1024;
+  var DELETED = 'deleted:', CLOUD_COPY_KEY = 'malaz_cloud_before_overwrite';
+  var conflictPaused = false;
   var PUSH_DELAY = 4000, POLL_MS = 2000, RETRY_MS = 30000, RESUME_MS = 30000;
 
   var U = null, started = null, running = false, pushPromise = null, pushAgain = false, needReconcile = false;
@@ -9090,15 +9120,37 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   var TEXT = {
     idle: '—', syncing: '⏳ جارٍ الحفظ في حسابك…', synced: '☁️ تمت المزامنة', pending: '✏️ تعديلات بانتظار الرفع…',
     offline: '📴 لا يوجد اتصال — ستُرفع التعديلات تلقائياً لاحقاً', error: '⚠️ تعذّرت المزامنة، سنعيد المحاولة',
-    nothing: '☁️ جاهزة — لا توجد بيانات لرفعها بعد', update: '⚠️ حدّثي التطبيق لمتابعة المزامنة', toolarge: '⚠️ حجم البيانات كبير جداً للمزامنة'
+    nothing: '☁️ جاهزة — لا توجد بيانات لرفعها بعد', update: '⚠️ حدّثي التطبيق لمتابعة المزامنة', toolarge: '⚠️ حجم البيانات كبير جداً للمزامنة', conflict: '⚠️ المزامنة متوقفة لوجود تعارض — اضغطي «مزامنة الآن» للاختيار'
   };
   var state = 'idle';
   function setStatus(k){
-    state = k; var el = $('syncStatusText'); if(!el) return;
+    state = k; showCopyButtons(); var el = $('syncStatusText'); if(!el) return;
     var t = TEXT[k] || '';
     if(k === 'synced' && lastSyncAt){ try { t += ' · ' + new Date(lastSyncAt).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }); } catch(e){} }
     el.textContent = t;
   }
+  var COPIES = { cloud: [CLOUD_COPY_KEY, 'restoreCloudCopy'], device: [PRE_CLOUD_KEY, 'restoreDeviceCopy'] };
+  function showCopyButtons(){
+    Object.keys(COPIES).forEach(function(k){
+      var el = $(COPIES[k][1]), has = false;
+      try { has = !!localStorage.getItem(COPIES[k][0]); } catch(e){}
+      if(el) el.style.display = has ? '' : 'none';
+    });
+  }
+  /* تبديل: البيانات الحالية تحلّ محل النسخة المحفوظة، فيمكن التراجع بالضغط مرة ثانية */
+  window.malazRestoreCopy = function(kind){
+    var key = COPIES[kind] && COPIES[kind][0]; if(!key || !U || getMeta().owner !== U) return;
+    var copy = localStorage.getItem(key), current = getLocal(), d = copy && parse(copy);
+    if(!d || !d.accounts){ toast('⚠️ لا توجد نسخة صالحة للاسترجاع'); return; }
+    if(!window.confirm('سيتم استبدال البيانات الحالية بالنسخة السابقة، ثم رفعها إلى حسابك.\nيمكنك التراجع بالضغط على الزر نفسه مرة ثانية. متابعة؟')) return;
+    try {
+      localStorage.setItem(key, current);
+      try { localStorage.setItem(STORAGE_KEY, copy); }
+      catch(e){ localStorage.setItem(key, copy); throw e; }
+    } catch(e){ toast('⚠️ تعذّر الاسترجاع (المساحة ممتلئة)'); return; }
+    try { sessionStorage.setItem(NOTICE_KEY, '↩️ تم استرجاع النسخة السابقة'); } catch(e){}
+    location.reload();
+  };
   function markSynced(){ lastSyncAt = Date.now(); setStatus('synced'); }
 
   /* ---------- الاتصال بقاعدة البيانات ---------- */
@@ -9157,7 +9209,7 @@ document.documentElement.style.overscrollBehaviorY = 'none';
         var k = localStorage.key(i);
         if(k && VOLATILE_PREFIXES.some(function(p){ return k.indexOf(p) === 0; })) localStorage.removeItem(k);
       }
-      ['malaz_remember_me','malaz_saved_username','malaz_saved_pin'].forEach(function(k){ localStorage.removeItem(k); });
+      ['malaz_remember_me','malaz_saved_username','malaz_saved_pin','malaz_app_lock','malaz_pin_fail'].forEach(function(k){ localStorage.removeItem(k); });
       if(st && st.data){ localStorage.setItem(STORAGE_KEY, st.data); setMeta({ owner: U, rev: st.rev || 0, hash: st.hash || '' }); localStorage.removeItem(STASH_PREFIX + U); }
       else setMeta({ owner: U, rev: 0, hash: '' });
     } catch(e){ window.malazAuth.forceSignOut(); return; }
@@ -9166,7 +9218,7 @@ document.documentElement.style.overscrollBehaviorY = 'none';
 
   /* ---------- المطابقة مع السحابة ---------- */
   function reconcile(){
-    if(running || !U) return Promise.resolve();
+    if(running || !U || conflictPaused) return Promise.resolve();
     running = true; lastReconcileAt = Date.now();
     return reconcileInner().catch(function(){ setStatus('error'); scheduleRetry(reconcile); }).then(function(){
       running = false;
@@ -9176,6 +9228,11 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   function reconcileInner(){
     setStatus('syncing');
     var meta = getMeta();
+    if(meta.owner && meta.owner.indexOf(DELETED) === 0){
+      if(isPristine(getLocal()) || window.confirm('على هذا الجهاز بيانات من حساب محذوف.\n\nموافق = نقلها إلى هذا الحساب ورفعها إليه.\nإلغاء = عدم نقلها (تبقى مخزنة على الجهاز ولا تظهر في هذا الحساب).')){
+        meta = { owner: U, rev: 0, hash: '' }; setMeta(meta);
+      }
+    }
     if(meta.owner && meta.owner !== U){ switchOwner(meta.owner); return Promise.resolve(); }
     if(!meta.owner){ meta = { owner: U, rev: 0, hash: '' }; setMeta(meta); }
     return rest('GET', '?user_id=eq.' + encodeURIComponent(U) + '&select=data,rev,updated_at').then(function(res){
@@ -9190,9 +9247,13 @@ document.documentElement.style.overscrollBehaviorY = 'none';
       if(row.data && Number(row.data.schemaVersion) > schemaMax()){ setStatus('update'); toast('⚠️ نسخة حسابك أحدث من هذا التطبيق. حدّثي التطبيق أولاً.'); return; }
       if(row.rev === meta.rev){ if(dirty) return pushNow(); markSynced(); return; }
       if(!dirty){ applyCloud(row, false); return; }
-      var useCloud = window.confirm('تم تعديل بياناتك على جهاز آخر، ولديكِ تعديلات على هذا الجهاز لم تُرفع بعد.\n\nموافق = استخدام نسخة حسابك (تُحفظ نسخة من هذا الجهاز احتياطاً).\nإلغاء = رفع نسخة هذا الجهاز واستبدال نسخة الحساب.');
-      if(useCloud){ applyCloud(row, true); return; }
-      meta.rev = row.rev; setMeta(meta); return pushNow();
+      if(window.confirm('تم تعديل بياناتك على جهاز آخر، ولديكِ تعديلات على هذا الجهاز لم تُرفع بعد.\n\nهل تريدين استخدام نسخة حسابك على هذا الجهاز؟ (تُحفظ نسخة من بيانات الجهاز احتياطاً)')){ applyCloud(row, true); return; }
+      if(window.confirm('هل تريدين رفع نسخة هذا الجهاز واستبدال نسخة الحساب؟\n\nإلغاء = عدم تغيير أي شيء الآن.')){
+        try { localStorage.setItem(CLOUD_COPY_KEY, JSON.stringify(row.data)); }
+        catch(e){ conflictPaused = true; setStatus('conflict'); toast('⚠️ لا توجد مساحة لحفظ نسخة من بيانات الحساب، لذلك لم يتم استبدالها'); return; }
+        meta.rev = row.rev; setMeta(meta); return pushNow();
+      }
+      conflictPaused = true; setStatus('conflict');
     });
   }
 
@@ -9200,7 +9261,7 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   function schedulePush(ms){ clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, ms == null ? PUSH_DELAY : ms); }
   function scheduleRetry(fn){ clearTimeout(retryTimer); retryTimer = setTimeout(fn, RETRY_MS); }
   function pushNow(){
-    if(!U) return Promise.resolve();
+    if(!U || conflictPaused) return Promise.resolve();
     clearTimeout(pushTimer);
     if(pushPromise){ pushAgain = true; return pushPromise; }
     pushPromise = doPush().catch(function(){ setStatus('error'); scheduleRetry(pushNow); }).then(function(){
@@ -9253,7 +9314,7 @@ document.documentElement.style.overscrollBehaviorY = 'none';
     if(!U || running || pushPromise) return;
     var cur = getLocal(); if(cur === lastSeen) return;
     lastSeen = cur;
-    if(getMeta().owner === U && isDirty(getMeta())){ setStatus(navigator.onLine === false ? 'offline' : 'pending'); schedulePush(); }
+    if(!conflictPaused && getMeta().owner === U && isDirty(getMeta())){ setStatus(navigator.onLine === false ? 'offline' : 'pending'); schedulePush(); }
   }, POLL_MS);
   document.addEventListener('visibilitychange', function(){
     if(!U) return;
@@ -9274,7 +9335,8 @@ document.documentElement.style.overscrollBehaviorY = 'none';
       return fetch(SB_URL + '/rest/v1/rpc/delete_my_account', { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' })
         .then(function(r){
           if(!r.ok){ toast('⚠️ تعذّر حذف الحساب (' + r.status + '). حاولي لاحقاً أو راسلينا.'); return; }
-          try { localStorage.removeItem(META_KEY); } catch(e){}
+          setMeta({ owner: DELETED + U, rev: 0, hash: '' });
+          try { localStorage.removeItem(CLOUD_COPY_KEY); localStorage.removeItem(PRE_CLOUD_KEY); } catch(e){}   // لا تُنسب هذه البيانات تلقائياً لأي حساب لاحق
           try { sessionStorage.setItem('malaz_auth_notice', 'تم حذف حسابك نهائياً.'); } catch(e){}
           window.malazAuth.forceSignOut();
         });
@@ -9284,6 +9346,7 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   window.malazSyncNow = function(){
     if(!U){ toast('ℹ️ سجّلي الدخول أولاً'); return; }
     toast('⏳ جارٍ المزامنة…');
+    conflictPaused = false;
     reconcile().then(function(){ if(state === 'synced' || state === 'nothing') toast('☁️ بياناتك محدّثة'); else if(state === 'offline') toast('📴 لا يوجد اتصال بالإنترنت'); });
   };
   if(window.malazAuth && window.malazAuth.user() && document.documentElement.className.indexOf('auth-locked') < 0) start();

@@ -34,6 +34,10 @@ jobs:
           sys.exit(bad)
           PY
           for f in www/export-kit.js www/export-center.js www/app-bridge.js www/net-status.js www/sw.js www/malaz-pro.js www/contact-config.js; do node --check $f; done
+      - name: Audit fixes (deleted-account leak, sync conflict, attachments backup, PIN relock, XSS in ids)
+        run: python tests/audit_fixes.py
+      - name: CI scripts (signing secrets, version sync, AAB cert)
+        run: pip install pyyaml && python tests/ci_scripts.py
       - name: Verify APK signing-cert checker logic (SHA-256 continuity, mismatch rejection, debug-cert rejection)
         run: python tests/verify_apk_cert.py
       - name: Smoke test (24 pages, XSS payloads, JS errors)
@@ -83,12 +87,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Decide signed release vs debug build
         id: mode
+        run: bash ci/check_signing.sh
+      - name: Sync version (tag -> app-version.js, version.json, sw.js cache)
         run: |
-          if [ -n "$KS_BASE64" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "signed=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ -z "$KS_BASE64" ]; then
-            echo "::error::Tag release requires signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). A debug-signed APK would not update existing installs."
-            exit 1
-          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then python3 ci/set_version.py --version "${GITHUB_REF_NAME#v}"; else python3 ci/set_version.py; fi
       - name: Install dependencies (strict npm ci on tag releases)
         run: |
           if [ -f package-lock.json ]; then
@@ -215,14 +217,23 @@ jobs:
             fi
             if [ "$HAS_REF" = "true" ]; then
               ARGS+=(--require-cert-match)
-            else
-              echo "::warning::No previous GitHub Release APK and no EXPECTED_SIGNING_CERT_SHA256 configured. This build establishes the baseline certificate (saved to dist/SIGNING_CERT_SHA256.txt). If an older APK was distributed outside GitHub Releases, set EXPECTED_SIGNING_CERT_SHA256 in GitHub Settings > Variables/Secrets before publishing a tag."
+            elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              echo "::error::لا توجد نسخة سابقة للمقارنة. أضيفي EXPECTED_SIGNING_CERT_SHA256 (بصمة شهادة النسخة المثبتة لدى المعلمات)."
+              exit 1
             fi
             python3 tests/verify_built_apk.py "$APK" "${ARGS[@]}" | tee apk-verify.txt
           else
             APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
             python3 tests/verify_built_apk.py "$APK" | tee apk-verify.txt
           fi
+      - name: versionCode must be higher than the previous release
+        if: steps.prev_release.outputs.found == 'true'
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          code() { "$AAPT" dump badging "$1" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1; }
+          NEW=$(code "$(ls android/app/build/outputs/apk/release/*.apk | head -1)"); OLD=$(code "${{ steps.prev_release.outputs.path }}")
+          echo "versionCode previous=$OLD new=$NEW"
+          [ "$NEW" -gt "$OLD" ] || { echo "::error::versionCode الجديد ليس أعلى من السابق، ولن يثبت التحديث"; exit 1; }
       - name: Collect files
         run: |
           mkdir -p dist
@@ -234,6 +245,7 @@ jobs:
             cmp -s "$REL_APK" "dist/malaz-teacher-latest.apk" || { echo "::error::malaz-teacher-latest.apk mismatch"; exit 1; }
             cp android/app/build/outputs/bundle/release/*.aab "dist/${NAME}.aab"
             test -s dist/SIGNING_CERT_SHA256.txt || { echo "::error::dist/SIGNING_CERT_SHA256.txt missing"; exit 1; }
+            bash ci/check_aab_cert.sh "dist/${NAME}.aab" dist/SIGNING_CERT_SHA256.txt
           else
             cp android/app/build/outputs/apk/debug/*.apk "dist/${NAME}-debug.apk"
           fi
@@ -275,6 +287,8 @@ jobs:
           URL="https://github.com/${{ github.repository }}/releases/latest/download/malaz-teacher-latest.apk"
           echo "Checking direct download URL: $URL"
           curl -fsIL --retry 5 --retry-delay 3 "$URL" | head -n 20
+      - name: Sync version before web deploy
+        run: python3 ci/set_version.py --version "${GITHUB_REF_NAME#v}"
       - name: Auto-deploy www/ (including version.json) to Netlify when secrets are configured
         run: |
           if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then

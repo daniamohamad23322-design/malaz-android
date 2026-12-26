@@ -1,0 +1,598 @@
+
+===== tests/ci_scripts.py (exit 0)
+PASS توقيع جزئي (1/4) على branch يوقف البناء
+PASS توقيع جزئي (2/4) على branch يوقف البناء
+PASS توقيع جزئي (3/4) على branch يوقف البناء
+PASS توقيع جزئي (1/4) على tag يوقف البناء
+PASS توقيع جزئي (2/4) على tag يوقف البناء
+PASS توقيع جزئي (3/4) على tag يوقف البناء
+PASS tag بلا أسرار يفشل
+PASS فرع بلا أسرار = debug
+PASS أربعة أسرار = موقّع
+PASS الإصدار متطابق في الملفات الثلاثة
+PASS إعادة التشغيل لا تغيّر الاسم
+PASS تغيّر المحتوى يغيّر اسم الكاش
+PASS إصدار غير صالح مرفوض
+PASS AAB بنفس الشهادة يُقبل
+PASS AAB بشهادة مختلفة يُرفض
+PASS ملفات workflow صالحة YAML
+FAILED: 0
+
+===== tests/audit_fixes.py (exit 0)
+PASS حساب محذوف: البيانات معلَّمة كمحذوفة
+PASS حساب محذوف: لا رفع دون موافقة
+PASS حساب محذوف: البيانات معلَّمة كمحذوفة
+PASS حساب محذوف: النقل بعد الموافقة
+PASS تعارض + إلغاء مرتين: لا كتابة ولا تكرار للنافذة
+PASS تعارض + رفع نسخة الجهاز: تُحفظ نسخة السحابة أولاً
+PASS زر استرجاع نسخة الحساب ظاهر
+PASS الاسترجاع يعيد البيانات ويرفعها
+PASS يمكن التراجع
+PASS النسخة تحوي محتوى المرفق
+PASS الاستعادة على جهاز جديد تعيد الملف دون تحذير بصمة
+PASS خلفية قصيرة: لا قفل
+PASS بعد 30 ثانية: يُقفل
+PASS بعد 5 محاولات خاطئة: انتظار إلزامي
+PASS بعد المهلة: الرمز الصحيح يفتح
+PASS قفل PIN لا ينتقل إلى حساب آخر
+PASS قفل الحساب الأول محفوظ مع بياناته
+PASS رابط signup لا يفتح جلسة دخول
+PASS رابط recovery لا يفتح جلسة دخول
+PASS معرّف خبيث لا يُنفَّذ
+PASS المعرّف يصل للدالة كما هو
+PASS لا أخطاء JavaScript
+Exception in callback SyncBase._sync.<locals>.<lambda>(<Task cancell...twork.py:521>>) at /usr/local/lib/python3.12/dist-packages/playwright/_impl/_sync_base.py:111
+handle: <Handle SyncBase._sync.<locals>.<lambda>(<Task cancell...twork.py:521>>) at /usr/local/lib/python3.12/dist-packages/playwright/_impl/_sync_base.py:111>
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_sync_base.py", line 111, in <lambda>
+    task.add_done_callback(lambda _: g_self.switch())
+                                     ^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_helper.py", line 469, in _handler
+    self.handler(route, route.request)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_impl_to_api_mapping.py", line 139, in wrapper_func
+    return handler(
+           ^^^^^^^^
+  File "/home/claude/p/tests/audit_fixes.py", line 18, in route
+    if q.url.startswith('http://127.0.0.1'): return r.continue_()
+                                                    ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/sync_api/_generated.py", line 1025, in continue_
+    self._sync(
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_network.py", line 534, in continue_
+    return await self._handle_route(_inner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_network.py", line 480, in _handle_route
+    await callback()
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_network.py", line 532, in _inner
+    await self._inner_continue(False)
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_network.py", line 538, in _inner_continue
+    await self._race_with_page_close(
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_network.py", line 575, in _race_with_page_close
+    await asyncio.wait(
+  File "/usr/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+Exception in callback Connection.dispatch.<locals>._done_callback(<Task cancell...ntext.py:252>>) at /usr/local/lib/python3.12/dist-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback(<Task cancell...ntext.py:252>>) at /usr/local/lib/python3.12/dist-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+          ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_browser_context.py", line 267, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/playwright/_impl/_helper.py", line 478, in _handle_internal
+    await handler_finished_future
+asyncio.exceptions.CancelledError
+FAILED: 0
+Task was destroyed but it is pending!
+task: <Task cancelling name='Task-1597' coro=<Channel.send() done, defined at /usr/local/lib/python3.12/dist-packages/playwright/_impl/_connection.py:68> wait_for=<Future finished result=None>>
+Future exception was never retrieved
+future: <Future finished exception=TargetClosedError('Target page, context or browser has been closed')>
+playwright._impl._errors.TargetClosedError: Target page, context or browser has been closed
+
+===== tests/smoke.py (exit 0)
+html class: 
+XSS executions: 0
+errors: 0
+network: []
+
+===== tests/regression.py (exit 0)
+[المعدَّلة] استيراد CSV يحفظ المعرّف والسجلات: نجح [{'id': 'S-OLD-1', 'name': 'محمد الحسن', 'log': 1, 'cl': 1}, {'id': '1798293246349', 'name': 'ليلى أحمد', 'log': 0, 'cl': 0}]
+[المعدَّلة] استعادة نسخة قديمة تُرقّى للمخطط 21: نجح {'schemaVersion': 21, 'snapshot': True, 'active': 'acc_9', 'errors': []}
+
+===== tests/export_flow.py (exit 0)
+PASS عنصر «مركز التصدير» ظاهر في الإعدادات
+PASS نافذة مركز التصدير تُفتح
+PASS XLSX الطلاب: اسم الملف .xlsx وبالعربية
+PASS XLSX الطلاب: 3 صفوف بيانات + عناوين
+PASS XLSX الطلاب: العربية سليمة والرموز الخاصة محفوظة
+PASS XLSX الطلاب: نص يشبه الصيغة يبقى نصاً
+PASS XLSX الطلاب: الهاتف يبقى نصاً مع الصفر
+PASS XLSX الطلاب: الحالة «منقول»
+PASS XLSX الطلاب: اتجاه الورقة RTL
+PASS XLSX الحضور: أعمدة التواريخ الثلاثة
+PASS XLSX الحضور: محمد حاضر2 غائب1
+PASS XLSX الحضور: ليلى غائب2 بعذر1
+PASS XLSX الحضور: خلايا الحالة بالعربية
+PASS XLSX الجلاء: المجموع والمعدل لمحمد = 170 و 85
+PASS XLSX الجلاء: الدرجات رقمية
+PASS XLSX المذاكرات: ورقتان
+PASS XLSX المذاكرات: 18 لمحمد في الأولى
+PASS XLSX السلوك: أحد=10 اثنين=9 مجموع=19 إملاء=20
+PASS XLSX الواجبات: ورقتان (صفي/منزلي)
+PASS XLSX الواجبات المنزلية: محمد وليلى أنجزا
+PASS XLSX الشامل: 14 ورقة بأسماء فريدة (8 أصلية + 6 جديدة)
+PASS عرض اسم الملف ونوعه وحجمه في المركز
+PASS تصدير بلا تلاميذ يعطي تنبيهاً ولا ينزّل
+PASS CSV القديم: BOM + عربية
+PASS النسخة الاحتياطية: _meta موجود
+PASS النسخة الاحتياطية: البصمة تطابق SHA-256 للمحتوى
+PASS الاستعادة: التلاميذ عادوا
+PASS الاستعادة: رسالة التأكيد تعرض عدد الحسابات والتلاميذ
+PASS الاستعادة: لقطة الأمان محفوظة
+PASS ملف معدَّل: تحذير البصمة يظهر والاستعادة تُرفض
+PASS ملف غريب: يُرفض ولا يمس البيانات
+PASS صورة الجدول: PNG حقيقي
+PASS معاينة الطباعة/PDF: students فيها محتوى
+PASS معاينة الطباعة/PDF: attendance فيها محتوى
+PASS معاينة الطباعة/PDF: exams فيها محتوى
+PASS معاينة الطباعة/PDF: schedule فيها محتوى
+PASS معاينة الطباعة/PDF: fund فيها محتوى
+PASS لا أخطاء JavaScript أثناء الاختبار
+
+38/38 نجح
+
+===== tests/export_more.py (exit 0)
+PASS القرآن: محمد محفوظة1 مراجعة1
+PASS القرآن: ليلى لا محفوظ ولا مراجعة
+PASS القرآن: خلايا الحالة بالعربية
+PASS الصندوق: محمد مدفوع 1000 متبقي 0
+PASS الصندوق: ليلى مدفوع 250 متبقي 750
+PASS الكتب: ورقتان
+PASS الكتب: محمد استلم 2
+PASS الكتب: ليلى 0
+PASS النقاط: رصيد محمد 12 وجائزة واحدة
+PASS سجل الجوائز: صف صحيح
+PASS المقاعد: محمد في الصف1 مقعد2
+PASS المقاعد: ليلى في الصف2 مقعد3
+PASS الشامل: 14 ورقة بأسماء فريدة
+PASS لا أخطاء JavaScript
+FAILED: 0
+
+===== tests/native_bridge.py (exit 0)
+PASS الجدولة: تمت جدولة تنبيهات
+PASS الجدولة: كلها allowWhileIdle=true
+PASS الجدولة: معرّفات فريدة ضمن النطاق
+PASS الجدولة: أُنشئت قناة التنبيهات
+PASS الجدولة: كلها في المستقبل وخلال 7 أيام
+PASS الجدولة: لا شيء يوم الجمعة أو السبت
+PASS التوقيت: بدء الدوام 08:00 أو أقرب مستقبلي
+PASS التوقيت: يوم كامل متاح
+PASS التوقيت: 08:00 / 08:40 / 08:40 / 09:20
+PASS التوقيت: الحصة 3 تبدأ بعد الفسحة 09:30
+PASS المحتوى: اسم المادة الحقيقية في نص بداية الحصة
+PASS إعادة البناء: لا تنبيهات قديمة الساعة 08:00
+PASS إعادة البناء: بدء الدوام الجديد 09:00
+PASS إعادة البناء: لا تكرار (العدد لا يتضاعف)
+PASS إعادة البناء: حصل إلغاء للقديم
+PASS لا إعادة جدولة عند حفظ لا يمس الجدول
+PASS دالة المسح تفرّغ التنبيهات المجدولة
+PASS تنبيه الحصة الفوري يُتجاهل (المجدول يغني عنه)
+PASS التذكيرات الأخرى ما زالت تُرسل فوراً
+PASS الرجوع: المستمع مسجّل
+PASS الرجوع: يغلق النافذة المفتوحة أولاً
+PASS الرجوع: النافذة تُغلق دون مغادرة الصفحة
+PASS الرجوع: من صفحة داخلية إلى الرئيسية
+PASS الرجوع: من الرئيسية يخرج من التطبيق
+PASS قفل PIN: شاشة القفل ظاهرة فوق صفحة داخلية ونافذة مفتوحة
+PASS الرجوع أثناء قفل PIN: لا يتجاوز شاشة القفل ولا يغلق النافذة ولا يتنقل للخلف ويستدعي exitApp
+PASS قفل PIN: بعد إدخال الرمز الصحيح تُفتح الشاشة ويعود زر الرجوع لإغلاق النافذة بشكل طبيعي
+PASS بعد فك قفل PIN: زر الرجوع يغلق exportCenterModal دون خروج من التطبيق
+PASS الجسر: لا أخطاء JavaScript
+PASS الشريط: يظهر عند انقطاع الاتصال مع رسالة الحفظ المحلي
+PASS الشريط: رسالة عودة الاتصال
+PASS الشريط: يختفي بعد عودة الاتصال
+PASS الإذن مرفوض: لا تُجدول أي تنبيهات
+PASS الخطوط: ثلاثة أوجه فقط
+PASS الخطوط: لا تُطلب ملفات 500/700/900
+PASS الخطوط: الأوزان 700 و900 تُحمّل من ملف 800
+PASS فحص الخطوط في التطبيق: 3/3 موجودة ولا نواقص
+PASS تحديد النص: الأزرار none وحقول الإدخال text
+PASS SW: الكاش الحالي موجود
+PASS SW: كل الملفات المحلية والخطوط والأيقونات في الكاش
+PASS دون إنترنت: الصفحة تُحمَّل من الكاش بعد إعادة التحميل
+PASS دون إنترنت: الشريط ظاهر عند التحميل
+PASS دون إنترنت: ملفات JS المساعدة تعمل (MalazFiles)
+FAILED: 0
+
+===== tests/apk_share_core.py (exit 0)
+PASS ترجمة ApkShareCore.java بـ javac
+PASS تشغيل المُشغِّل بلا استثناء غير متوقع
+PASS good.apk: يُقبل كـ APK سليم
+PASS good.apk: SHA-256 من جافا = SHA-256 المحسوب مستقلاً في بايتون
+PASS good.apk: الحجم مطابق
+PASS good.apk: النسخة المشاركة مطابقة بايتاً ببايت للأصل
+PASS good.apk: النسخة تُفتح كـ ZIP وتحوي AndroidManifest.xml وclasses.dex
+PASS good_multidex.apk: يُقبل كـ APK سليم
+PASS good_multidex.apk: SHA-256 من جافا = SHA-256 المحسوب مستقلاً في بايتون
+PASS good_multidex.apk: الحجم مطابق
+PASS good_multidex.apk: النسخة المشاركة مطابقة بايتاً ببايت للأصل
+PASS good_multidex.apk: النسخة تُفتح كـ ZIP وتحوي AndroidManifest.xml وclasses.dex
+PASS big.apk: يُقبل كـ APK سليم
+PASS big.apk: SHA-256 من جافا = SHA-256 المحسوب مستقلاً في بايتون
+PASS big.apk: الحجم مطابق
+PASS big.apk: النسخة المشاركة مطابقة بايتاً ببايت للأصل
+PASS big.apk: النسخة تُفتح كـ ZIP وتحوي AndroidManifest.xml وclasses.dex
+PASS empty.apk: يُرفض بالرمز EMPTY_FILE
+PASS empty.apk: لا يُنشأ ملف للمشاركة
+PASS text.apk: يُرفض بالرمز NOT_ZIP
+PASS text.apk: لا يُنشأ ملف للمشاركة
+PASS html.apk: يُرفض بالرمز NOT_ZIP
+PASS html.apk: لا يُنشأ ملف للمشاركة
+PASS truncated.apk: يُرفض بالرمز CORRUPT_ZIP
+PASS truncated.apk: لا يُنشأ ملف للمشاركة
+PASS nomanifest.apk: يُرفض بالرمز NO_MANIFEST
+PASS nomanifest.apk: لا يُنشأ ملف للمشاركة
+PASS nodex.apk: يُرفض بالرمز NO_DEX
+PASS nodex.apk: لا يُنشأ ملف للمشاركة
+PASS notanapk.apk: يُرفض بالرمز NO_MANIFEST
+PASS notanapk.apk: لا يُنشأ ملف للمشاركة
+PASS missing: يُرفض بالرمز NOT_FOUND
+PASS لا يبقى أي ملف .part بعد النسخ
+PASS إعادة النسخ فوق نسخة قديمة تعمل (نسخة مطابقة)
+PASS كشف التثبيت المقسّم (App Bundle)
+PASS اسم الملف الآمن
+PASS نوع MIME = application/vnd.android.package-archive
+PASS الإضافة تستعمل MIME من ApkShareCore وتضبطه على Intent
+PASS الإضافة: ACTION_SEND + EXTRA_STREAM + صلاحية قراءة + ClipData + chooser
+PASS الإضافة: تستعمل FileProvider وauthority = ‎${package}.apkshare
+PASS الإضافة: تقرأ APK المثبّت من ApplicationInfo.sourceDir
+PASS الإضافة: لا رابط ولا http في المشاركة
+PASS MainActivity يسجّل الإضافتين
+PASS مسارات FileProvider: cache/shared_apk فقط
+
+النتيجة: نجحت كل الفحوص
+
+===== tests/apk_share_js.py (exit 0)
+PASS الجسر: MALAZ_NATIVE وMalazApkShare.available
+PASS الجسر: نوع الملف المعلن = application/vnd.android.package-archive
+PASS الزر موجود في الإعدادات ويستدعي shareAppToTeachers
+PASS الزر: استدعاء إضافة ApkShare مرة واحدة
+PASS الطلب: mimeType = application/vnd.android.package-archive
+PASS الطلب: نص المشاركة بلا أي رابط (لا http ولا netlify ولا github)
+PASS لا استدعاء لإضافة Share ولا navigator.share (لا رابط)
+PASS لا كتابة ملفات في الكاش من الواجهة (الملف يُجهَّز أصلياً من APK المثبّت)
+PASS رسالة النجاح تذكر اسم الملف وحجمه
+PASS لا نوافذ تنبيه عند النجاح
+PASS نجاح: لا أخطاء JavaScript
+PASS ضغطات متتالية سريعة = استدعاء واحد فقط
+PASS خطأ SPLIT_APK: تظهر رسالة واضحة فيها «حزم مقسّمة»
+PASS خطأ SPLIT_APK: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ SPLIT_APK: ظهر تنبيه قصير أيضاً
+PASS خطأ NOT_ZIP: تظهر رسالة واضحة فيها «ليس ملف APK سليماً»
+PASS خطأ NOT_ZIP: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ NOT_ZIP: ظهر تنبيه قصير أيضاً
+PASS خطأ CORRUPT_ZIP: تظهر رسالة واضحة فيها «تالف»
+PASS خطأ CORRUPT_ZIP: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ CORRUPT_ZIP: ظهر تنبيه قصير أيضاً
+PASS خطأ NO_MANIFEST: تظهر رسالة واضحة فيها «AndroidManifest»
+PASS خطأ NO_MANIFEST: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ NO_MANIFEST: ظهر تنبيه قصير أيضاً
+PASS خطأ NO_DEX: تظهر رسالة واضحة فيها «classes.dex»
+PASS خطأ NO_DEX: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ NO_DEX: ظهر تنبيه قصير أيضاً
+PASS خطأ EMPTY_FILE: تظهر رسالة واضحة فيها «فارغ»
+PASS خطأ EMPTY_FILE: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ EMPTY_FILE: ظهر تنبيه قصير أيضاً
+PASS خطأ NOT_FOUND: تظهر رسالة واضحة فيها «تعذّر العثور»
+PASS خطأ NOT_FOUND: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ NOT_FOUND: ظهر تنبيه قصير أيضاً
+PASS خطأ IO_ERROR: تظهر رسالة واضحة فيها «مساحة تخزين»
+PASS خطأ IO_ERROR: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ IO_ERROR: ظهر تنبيه قصير أيضاً
+PASS خطأ COPY_MISMATCH: تظهر رسالة واضحة فيها «لا تطابق»
+PASS خطأ COPY_MISMATCH: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ COPY_MISMATCH: ظهر تنبيه قصير أيضاً
+PASS خطأ INVALID_APK: تظهر رسالة واضحة فيها «التحقق»
+PASS خطأ INVALID_APK: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ INVALID_APK: ظهر تنبيه قصير أيضاً
+PASS خطأ NO_SHARE_TARGET: تظهر رسالة واضحة فيها «لا يوجد على الجهاز تطبيق»
+PASS خطأ NO_SHARE_TARGET: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ NO_SHARE_TARGET: ظهر تنبيه قصير أيضاً
+PASS خطأ unimpl: تظهر رسالة واضحة فيها «غير موجودة في هذه النسخة»
+PASS خطأ unimpl: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ unimpl: ظهر تنبيه قصير أيضاً
+PASS خطأ throwplain: تظهر رسالة واضحة فيها «تعذّر فتح قائمة المشاركة»
+PASS خطأ throwplain: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ throwplain: ظهر تنبيه قصير أيضاً
+PASS خطأ WEIRD_CODE: تظهر رسالة واضحة فيها «تعذّرت مشاركة ملف التطبيق»
+PASS خطأ WEIRD_CODE: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ WEIRD_CODE: ظهر تنبيه قصير أيضاً
+PASS خطأ wrongmime: تظهر رسالة واضحة فيها «تعذّر فتح قائمة المشاركة»
+PASS خطأ wrongmime: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ wrongmime: ظهر تنبيه قصير أيضاً
+PASS خطأ notshared: تظهر رسالة واضحة فيها «تعذّر فتح قائمة المشاركة»
+PASS خطأ notshared: لا رجوع لرابط (Share/navigator.share/wa.me)
+PASS خطأ notshared: ظهر تنبيه قصير أيضاً
+PASS أخطاء: لا أخطاء JavaScript غير معالجة
+PASS بعد الأخطاء: المشاركة تعمل من جديد (لا تعلق حالة الانشغال)
+PASS مشاركة صورة + PDF: تمر عبر Share.share بملفات (2)
+PASS مشاركة الصور/PDF: لا تلمس إضافة APK
+PASS تنزيل Excel/نسخة احتياطية/CSV: 3 ملفات عبر Share.share
+PASS التنزيلات: أسماء الملفات محفوظة
+PASS التنزيلات: لا تلمس إضافة APK
+PASS الملفات: لا أخطاء JavaScript
+PASS المتصفح: MalazApkShare.available = false وMALAZ_NATIVE غير معرّف
+PASS المتصفح: share() يُعيد NOT_NATIVE برسالة مناسبة ولا يرمي
+PASS المتصفح: تظهر رسالة تشرح أن APK لأندرويد فقط (accept=False)
+PASS المتصفح + الرفض: لا يُشارَك شيء
+PASS المتصفح: لا أخطاء JavaScript
+PASS المتصفح: MalazApkShare.available = false وMALAZ_NATIVE غير معرّف
+PASS المتصفح: share() يُعيد NOT_NATIVE برسالة مناسبة ولا يرمي
+PASS المتصفح: تظهر رسالة تشرح أن APK لأندرويد فقط (accept=True)
+PASS المتصفح + الموافقة: يُشارَك رابط الموقع فقط (الميزة القديمة محفوظة)
+PASS المتصفح: لا أخطاء JavaScript
+
+النتيجة: نجحت كل الفحوص
+
+===== tests/wa_groups.py (exit 0)
+PASS بلا رابط: السلوك القديم (واتساب مع النص)
+PASS رابط عام: النص يُنسخ كما هو
+PASS رابط عام: تُفتح المجموعة مباشرة (بلا نص في الرابط)
+PASS رابط القسم يتقدّم على العام
+PASS قسم بلا رابط خاص يستخدم العام
+PASS وضع «نسخ فقط»: ينسخ ولا يفتح شيئاً
+PASS وضع «الطريقة القديمة» يتجاهل الرابط
+PASS رابط مُتلاعَب به لا يُفتح: javascript:alert(1)
+PASS رابط مُتلاعَب به لا يُفتح: http://chat.whatsapp.com/abc
+PASS رابط مُتلاعَب به لا يُفتح: https://evil.com/chat.whatsapp.com
+PASS رابط مُتلاعَب به لا يُفتح: https://u:p@chat.whatsapp.com/abc
+PASS رابط مُتلاعَب به لا يُفتح: https://whatsapp.com/
+PASS فشل النسخ: لا نفتح المجموعة (كي لا تضيع الرسالة) ونرجع للطريقة القديمة
+PASS normalizeGroupLink
+PASS shareTomorrowSpelling تمرّ عبر رابط الإملاء
+PASS الحفظ: الرابط العام يُطبَّع إلى https
+PASS الحفظ: رابط القسم محفوظ
+PASS الحفظ: موجود في التخزين المحلي
+PASS بعد إعادة التحميل: الحقول تُملأ من المحفوظ
+PASS رابط غير صالح يُرفض ولا يُحفظ
+PASS مسح الروابط
+PASS 3 بطاقات تلاميذ
+PASS مطوية افتراضياً: يظهر الاسم فقط
+PASS مطوية: الجسم غير مرئي
+PASS بعد الضغط: تظهر التفاصيل
+PASS aria-expanded=true
+PASS بطاقة أخرى تبقى مطوية
+PASS الحالة تبقى بعد إعادة الرسم
+PASS الضغط ثانية يطوي ويبقى الاسم فقط
+PASS أزرار البطاقة المفتوحة تعمل (تعديل يفتح النافذة)
+PASS لا أخطاء JavaScript
+
+31/31 passed
+
+===== tests/wa_features.py (exit 0)
+PASS المعاينة مفعّلة افتراضياً
+PASS الإرسال الفردي يفتح نافذة المعاينة ولا يفتح واتساب بعد
+PASS النافذة تعرض النص كاملاً
+PASS النص المعدَّل هو المُرسَل مع رقم ولي الأمر
+PASS النافذة تُغلق بعد الإرسال
+PASS علامة ✓ تُسجَّل لهذا التلميذ في هذا القسم
+PASS لا علامة لتلميذ آخر
+PASS لا علامة لقسم آخر لنفس التلميذ
+PASS الإلغاء لا يفتح شيئاً ولا يسجّل علامة
+PASS نص فارغ لا يُرسل
+PASS بلا رقم: يُفتح واتساب لاختيار جهة الاتصال
+PASS علامات يوم قديم لا تُحتسب (تتجدّد يومياً)
+PASS أول إرسال في يوم جديد يبدأ سجلاً جديداً بتاريخ اليوم
+PASS بدون معاينة: يُرسل مباشرة ويسجّل العلامة
+PASS المجموعة: تُفتح المعاينة أولاً
+PASS زر المجموعة: «نسخ وفتح المجموعة»
+PASS المجموعة: ينسخ النص المعدَّل ثم يفتح الرابط
+PASS وضع النسخ: الزر «نسخ»
+PASS وضع النسخ: ينسخ ولا يفتح شيئاً
+PASS قائمة الإرسال الجماعي: 3 أزرار وبلا علامات
+PASS الضغط يفتح المعاينة
+PASS بعد الإرسال تظهر ✓ بجانب التلميذ الأول فقط
+PASS زر من أُرسل له يصبح «إعادة»
+PASS إعادة فتح القائمة تحافظ على ✓ (محفوظة)
+PASS العلامات محفوظة في التخزين
+PASS التقرير الشامل: 3 في الطابور
+PASS المعاينة تُفتح ولا يتقدّم الطابور قبل التأكيد
+PASS الإلغاء لا يُقدّم الطابور ولا يسجّل
+PASS بعد الإرسال يتقدّم الطابور ويُسجَّل
+PASS إعادة فتح الجماعي تتخطّى من أُرسل له (2 فقط)
+PASS إن أُرسل للجميع يُسأل قبل إعادة الإرسال
+PASS الحذف بلا نافذة تأكيد
+PASS التلميذ اختفى من القائمة
+PASS شريط التراجع ظاهر
+PASS التراجع يعيده في مكانه الأصلي
+PASS سجلات التلميذ كاملة بعد التراجع
+PASS الشريط يختفي بعد التراجع
+PASS البطاقة عادت للقائمة
+PASS حذفان متتاليان: التراجع الأول يعيد الأحدث
+PASS والثاني يعيد السابق في موضعه
+PASS بعد انتهاء المهلة يختفي الشريط
+PASS وبعد المهلة لا تراجع (حذف نهائي)
+PASS إلغاء نافذة المشاركة لا يُعدّ نسخة (التاريخ لم يتغيّر)
+PASS نجاح المشاركة يسجّل تاريخ اليوم
+PASS زر التذكير يشارك الملف (ليس تنزيلاً فقط)
+PASS التذكير يظهر بعد أكثر من 7 أيام
+PASS الخصوصية متوقفة: لا طمس
+PASS الخصوصية: تُطمس الهواتف وأسماء الأهل
+PASS الخصوصية: تُطمس الملاحظات الصحية
+PASS الخصوصية: اسم التلميذ يبقى واضحاً
+PASS الخصوصية: بطاقة التنبيه الصحي مطموسة
+PASS زر الإيقاف العائم ظاهر
+PASS الحالة تُحفظ للجهاز
+PASS بعد إعادة التحميل الوضع يبقى مفعّلاً
+PASS الإيقاف يزيل الطمس
+PASS غياب 3 أيام بدون عذر يُدرج التلميذ
+PASS انخفاض مذاكرة الرياضيات 18→10 يُدرج التلميذ (والعلوم 12→11 لا)
+PASS انخفاض السلوك 95→60 يُدرج التلميذ
+PASS الشاشة تعرض 3 بطاقات بأسبابها
+PASS زر الرسالة يجهّز نصاً فيه السبب واسم التلميذ
+PASS بعد الإرسال تظهر ✓ في الشاشة
+PASS بلا حالات: رسالة «لا يوجد»
+PASS زر الشاشة موجود في الرئيسية
+PASS بلا بحث: كل البطاقات مطوية
+PASS البحث يفتح البطاقة المطابقة تلقائياً
+PASS ويمكن طيّها يدوياً أثناء البحث
+PASS مسح البحث: كلها مطوية (لم تُثبَّت)
+PASS فتح الكل
+PASS فتح الكل يبقى بعد إعادة الرسم
+PASS طيّ الكل
+PASS اسم التلميذ يبقى ظاهراً بعد الطيّ
+PASS لا أخطاء JavaScript
+
+72/72 passed
+
+===== tests/update_gate.py (exit 0)
+PASS الاتساق: CACHE_NAME يطابق APP_VERSION
+PASS الاتساق: version.json الحالي لا يعلن تحديثاً
+PASS SW: لا skipWaiting عند التثبيت
+PASS نفس الإصدار: لا تظهر النافذة
+PASS إصدار أحدث: تظهر النافذة
+PASS قبل النسخ: «تحديث الآن» مقفل
+PASS النسخ: نُزّل ملف النسخة الاحتياطية الحقيقي
+PASS بعد النسخ: «تحديث الآن» مفتوح
+PASS ذكّرني لاحقاً: تُغلق وتحفظ 24 ساعة
+PASS أثناء التأجيل: لا تظهر
+PASS بعد انتهاء المدة: تظهر ومقفلة من جديد
+PASS أندرويد: إلغاء المشاركة يُبقي الزر مقفلاً
+PASS أندرويد: نجاح المشاركة يفتح الزر
+PASS أندرويد: «تحديث الآن» يفتح apkUrl
+PASS ملف تالف: لا نافذة
+PASS دون إنترنت: لا نافذة
+PASS نشر جديد: ينتظر، والصفحة ما زالت القديمة
+PASS بعد إغلاق التطبيق وفتحه دون موافقة: ما زال القديم
+PASS دون إنترنت: التطبيق يعمل من الكاش
+PASS بعد النسخ و«تحديث الآن»: الإصدار الجديد
+PASS بعد التحديث: لا تظهر النافذة
+PASS بعد التحديث: حُذف الكاش القديم
+PASS لا أخطاء JavaScript
+FAILED: 0
+
+===== tests/pro_features.py (exit 0)
+PASS ProGuard: يحمي ApkSharePlugin وPrintHtmlPlugin وApkFileProvider
+PASS setup.sh: يضيف قواعد ProGuard ويتحقق من تسجيل الإضافتين
+PASS الثيم الافتراضي هو الزمردي (#1A7F73)
+PASS تغيير الثيم إلى royal يحدّث data-theme
+PASS تغيير الثيم إلى violet يحدّث data-theme
+PASS تغيير الثيم إلى rose يحدّث data-theme
+PASS تغيير الثيم إلى amber يحدّث data-theme
+PASS تغيير الثيم إلى navy يحدّث data-theme
+PASS تغيير الثيم إلى emerald يحدّث data-theme
+PASS الوضع الليلي يضبط data-mode=dark وtheme-color
+PASS تغيير حجم الخط يضبط data-font-size=lg
+PASS أفاتار المعلمة Inline SVG وبلا ملامح وجه
+PASS المخاطبة المؤنثة في الترويسة
+PASS أفاتار المعلم Inline SVG متناسق
+PASS المخاطبة المذكرة في الترويسة
+PASS نسخ أسماء الطلاب يعمل ببديل WebView ويزيل التكرار ويحفظ كل الأسماء
+PASS قفل PIN يُحفظ مجزّأً (SHA-256 + Salt) ولا يُخزّن كنص مكشوف
+PASS شاشة قفل PIN تظهر عند القفل
+PASS إدخال الرمز الصحيح يفتح التطبيق
+PASS تعطيل قفل PIN يعمل
+PASS رادار المتابعة يكتشف غياب 3 أيام متتالية من البيانات الحقيقية
+PASS البحث السريع يعرض نتائج فورية مع زر ملف الطالب
+PASS ملف الطالب يعرض التقرير الأسبوعي ورسوم التطور SVG
+PASS أين وصلنا: يحفظ آخر صفحة ودرس داخل appData
+PASS القرعة الذكية تختار طالباً حقيقياً
+PASS التقويم الدراسي يحفظ الأحداث ويعرضها
+PASS تصدير الجدول الأسبوعي إلى XLSX حقيقي
+PASS تصدير صورة PNG عالية الدقة في الوضع الليلي
+PASS contact-config.js لا يحتوي كلمات مرور أو مفاتيح وصول
+PASS MALAZ_CONTACT يحوي البريد ورابط تلغرام الرسميين
+PASS قسم تواصل معنا موجود في الإعدادات مع روابط البريد وتلغرام
+PASS بيانات التواصل موجودة في نافذة حول التطبيق (developerModal)
+PASS setup.sh يضيف استعلامات mailto وhttps لـ AndroidManifest
+PASS version.json خالٍ من الروابط والملاحظات التجريبية (USERNAME/REPO)
+PASS apkUrl يشير إلى ملف APK مباشر قابل للتنزيل (وليس صفحة عامة)
+PASS build.yml يرفع نفس اسم ملف APK الثابت في version.json
+PASS تطابق APP_VERSION وCACHE_NAME وversion.json
+PASS appId محفوظ بلا تغيير (com.malaz.teacher.app)
+PASS دالة مراسلة البريد تبني رابط mailto صحيح بالبريد الرسمي
+PASS دالة تلغرام تفتح الرابط الرسمي مباشرة
+PASS الترقية من v42 تحافظ على جميع البيانات القديمة كاملةً وتضيف الحقول الجديدة بأمان
+PASS مرفقات الطالب: زر onclick يمرّر معرّف الطالب فقط عبر MalazPro.openStudentAttachments(sid) دون دمج الاسم
+PASS مرفقات الطالب: النقر يفتح attachmentsModal بأمان مع اسم يحوي علامات اقتباس وHTML/JS دون تنفيذ XSS
+PASS MutationObserver: عنصر #syncStatusText مربوط بالمراقب الحي (__mzObserved)
+PASS MutationObserver: الحالة «⏳ جارٍ الحفظ في حسابك…» تحدّث النص واللون لحظياً إلى rgb(217, 119, 6)
+PASS MutationObserver: الحالة «✏️ تعديلات بانتظار الرفع…» تحدّث النص واللون لحظياً إلى rgb(217, 119, 6)
+PASS MutationObserver: الحالة «📴 لا يوجد اتصال — ستُرفع ا» تحدّث النص واللون لحظياً إلى rgb(217, 119, 6)
+PASS MutationObserver: الحالة «⚠️ حدّثي التطبيق لمتابعة ا» تحدّث النص واللون لحظياً إلى rgb(217, 119, 6)
+PASS MutationObserver: الحالة «⚠️ حدّث التطبيق لمتابعة ال» تحدّث النص واللون لحظياً إلى rgb(217, 119, 6)
+PASS MutationObserver: الحالة «⚠️ تعذّرت المزامنة، سنعيد » تحدّث النص واللون لحظياً إلى rgb(220, 38, 38)
+PASS MutationObserver: الحالة «⚠️ حجم البيانات كبير جداً » تحدّث النص واللون لحظياً إلى rgb(220, 38, 38)
+PASS MutationObserver: الحالة «☁️ تمت المزامنة» تحدّث النص واللون لحظياً إلى rgb(22, 163, 74)
+PASS MutationObserver: الحالة «—» تحدّث النص واللون لحظياً إلى rgb(22, 163, 74)
+PASS refreshDashboard يحافظ على اللون البرتقالي (#D97706) لتحذير «⚠️ حدّثي التطبيق لمتابعة المزامنة»
+PASS تلغرام على Android WebView: لا يكرّر الفتح عند رجوع null من window.open (فتح واحد و0 نقرات احتياطية)
+PASS تلغرام على المتصفح العادي (حجب النوافذ): يستخدم بديل <a> مرة واحدة بـ noopener noreferrer
+PASS تلغرام على المتصفح العادي (نجاح window.open): يفتح مرة واحدة دون تشغيل بديل <a>
+PASS أزرار تلغرام في الإعدادات وحول التطبيق: تمنع التنقل الافتراضي وتفتح الرابط مرة واحدة فقط في Android WebView
+PASS لا أخطاء JavaScript في جميع الميزات الجديدة
+FAILED: 0
+
+===== tests/verify_apk_cert.py (exit 0)
+PASS تطابق SHA-256 مع --prev-apk ينجح (exit 0)
+PASS --write-cert-sha256 يكتب البصمة المطبّعة الصحيحة
+PASS اختلاف SHA-256 عن --prev-apk يفشل (exit 1) ويحذّر من INSTALL_FAILED_UPDATE_INCOMPATIBLE
+PASS --expected-cert-sha256 (بصيغة AA:BB:...) يطابق بنجاح
+PASS --expected-cert-sha256 المختلف يفشل (exit 1)
+PASS --expected-cert-sha256 بصيغة غير صالحة يفشل (exit 1)
+PASS --forbid-debug-cert يرفض شهادة CN=Android Debug
+PASS التوافق الخلفي: بناء Debug بلا --forbid-debug-cert يمر بدون فشل الشهادة
+PASS --require-cert-match بدون --prev-apk أو --expected-cert-sha256 يفشل
+PASS توقيع APK الجديد التالف يفشل (exit 1)
+PASS غياب apksigner عند طلب المقارنة يفشل (fail-closed)
+PASS سطر Source Stamp Signer لا يفسد مقارنة شهادة توقيع APK
+PASS تطابق --prev-apk و--expected-cert-sha256 معاً ينجح
+PASS اختلاف أحد المرجعين عند تمريرهما معاً يفشل
+PASS build.yml يتضمّن «--prev-apk»
+PASS build.yml يتضمّن «--expected-cert-sha256»
+PASS build.yml يتضمّن «--require-cert-match»
+PASS build.yml يتضمّن «--forbid-debug-cert»
+PASS build.yml يتضمّن «--write-cert-sha256»
+PASS build.yml يتضمّن «tests/verify_apk_cert.py»
+PASS build.yml لا يطبع أي كلمات مرور أو أسرار توقيع في السجلات
+PASS ثبات الهوية: applicationId = com.malaz.teacher.app
+PASS ثبات التخزين: STORAGE_KEY = myclass_multidata_malaz_v20
+PASS ثبات المخطط: APP_SCHEMA_VERSION = 21
+PASS ثبات قاعدة البيانات: جدول teacher_data محفوظ
+PASS لون تحذير «⚠️ حدّثي التطبيق لمتابعة المزامنة» مضبوط على #D97706 في malaz-pro.js
+
+verify_apk_cert FAILED: 0
+
+===== upgrade_retention (old = uploaded v10 www)
+PASS الطلاب باقون
+PASS اللون المختار باقٍ
+PASS المرفق ومحتواه باقيان
+PASS الجلسة باقية
+PASS لا أخطاء JavaScript
+FAILED: 0
+exit 0
+
+===== node --check
+OK www/app-bridge.js
+OK www/app-version.js
+OK www/contact-config.js
+OK www/export-center.js
+OK www/export-kit.js
+OK www/malaz-pro.js
+OK www/net-status.js
+OK www/sw.js

@@ -200,7 +200,7 @@ with sync_playwright() as p:
     page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller", timeout=8000) if False else None
     page.evaluate("navigator.serviceWorker.ready.then(() => 1)"); page.wait_for_timeout(2500)
     cache = page.evaluate("""caches.keys().then(async ks => { const k = ks.find(x => x.startsWith('malaz-v')); if(!k) return null; const c = await caches.open(k); const r = await c.keys(); return { name: k, urls: r.map(x => new URL(x.url).pathname) }; })""")
-    check('SW: الكاش الحالي موجود (v43)', cache and cache['name'] == 'malaz-v43-2026-12-24', cache and cache['name'])
+    check('SW: الكاش الحالي موجود', cache and cache['name'] == __import__('re').search(r"CACHE_NAME = '([^']+)'", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','www','sw.js'),encoding='utf-8').read()).group(1), cache and cache['name'])
     must = ['/index.html', '/export-kit.js', '/export-center.js', '/app-bridge.js', '/net-status.js', '/sw.js', '/manifest.webmanifest', '/fonts/cairo-400.woff2', '/fonts/cairo-600.woff2', '/fonts/cairo-800.woff2', '/icons/icon-192.png', '/icons/icon-512.png']
     miss = [m for m in must if m != '/sw.js' and cache and m not in cache['urls']]
     check('SW: كل الملفات المحلية والخطوط والأيقونات في الكاش', cache and not miss, miss)
