@@ -121,6 +121,43 @@ with sync_playwright() as p:
     check('الرجوع: من صفحة داخلية إلى الرئيسية', page.evaluate("document.querySelector('.page.active').id") == 'homePage' and page.evaluate("window.__st.exits") == 0, page.evaluate("document.querySelector('.page.active').id"))
     page.evaluate("window.__st.listeners.backButton({canGoBack:false})"); page.wait_for_timeout(200)
     check('الرجوع: من الرئيسية يخرج من التطبيق', page.evaluate("window.__st.exits") == 1)
+
+    # حماية قفل PIN مع زر الرجوع الفيزيائي في أندرويد (لا يتجاوز شاشة القفل ولا يغلق ما خلفها)
+    page.evaluate("""async () => {
+      navigateTo('studentsPage');
+      openModal('exportCenterModal');
+      MalazPro.openPinLockSettings();
+      document.getElementById('pinLockNew').value = '4829';
+      document.getElementById('pinLockConf').value = '4829';
+      await MalazPro.saveAppPinLock();
+      MalazPro.showAppLockScreen();
+      window.__st.exits = 0;
+    }""")
+    page.wait_for_timeout(150)
+    check('قفل PIN: شاشة القفل ظاهرة فوق صفحة داخلية ونافذة مفتوحة',
+          page.evaluate("document.getElementById('appPinLockOverlay').classList.contains('show') && document.getElementById('exportCenterModal').classList.contains('show') && document.querySelector('.page.active').id === 'studentsPage'"))
+    page.evaluate("window.__st.listeners.backButton({canGoBack:true})")
+    page.wait_for_timeout(200)
+    pin_after_back = page.evaluate("""() => ({
+      pinOpen: document.getElementById('appPinLockOverlay').classList.contains('show'),
+      modalOpen: document.getElementById('exportCenterModal').classList.contains('show'),
+      activePage: document.querySelector('.page.active').id,
+      exits: window.__st.exits
+    })""")
+    check('الرجوع أثناء قفل PIN: لا يتجاوز شاشة القفل ولا يغلق النافذة ولا يتنقل للخلف ويستدعي exitApp',
+          pin_after_back == {'pinOpen': True, 'modalOpen': True, 'activePage': 'studentsPage', 'exits': 1},
+          pin_after_back)
+    page.evaluate("async () => { for(const d of ['4','8','2','9']) await MalazPro.onPinPadKey(d); }")
+    page.wait_for_timeout(200)
+    check('قفل PIN: بعد إدخال الرمز الصحيح تُفتح الشاشة ويعود زر الرجوع لإغلاق النافذة بشكل طبيعي',
+          not page.evaluate("document.getElementById('appPinLockOverlay').classList.contains('show')"))
+    page.evaluate("window.__st.exits = 0; window.__st.listeners.backButton({canGoBack:true})")
+    page.wait_for_timeout(150)
+    check('بعد فك قفل PIN: زر الرجوع يغلق exportCenterModal دون خروج من التطبيق',
+          not page.evaluate("document.getElementById('exportCenterModal').classList.contains('show')") and page.evaluate("window.__st.exits") == 0)
+    page.evaluate("async () => { MalazPro.openPinLockSettings(); document.getElementById('pinLockCur').value = '4829'; await MalazPro.disableAppPinLock(); navigateTo('homePage'); }")
+    page.wait_for_timeout(150)
+
     check('الجسر: لا أخطاء JavaScript', not errs, errs)
 
     # ============ 3) شريط الاتصال ============
@@ -163,7 +200,7 @@ with sync_playwright() as p:
     page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller", timeout=8000) if False else None
     page.evaluate("navigator.serviceWorker.ready.then(() => 1)"); page.wait_for_timeout(2500)
     cache = page.evaluate("""caches.keys().then(async ks => { const k = ks.find(x => x.startsWith('malaz-v')); if(!k) return null; const c = await caches.open(k); const r = await c.keys(); return { name: k, urls: r.map(x => new URL(x.url).pathname) }; })""")
-    check('SW: الكاش الحالي موجود (v42)', cache and cache['name'] == 'malaz-v42-2026-12-22', cache and cache['name'])
+    check('SW: الكاش الحالي موجود (v43)', cache and cache['name'] == 'malaz-v43-2026-12-24', cache and cache['name'])
     must = ['/index.html', '/export-kit.js', '/export-center.js', '/app-bridge.js', '/net-status.js', '/sw.js', '/manifest.webmanifest', '/fonts/cairo-400.woff2', '/fonts/cairo-600.woff2', '/fonts/cairo-800.woff2', '/icons/icon-192.png', '/icons/icon-512.png']
     miss = [m for m in must if m != '/sw.js' and cache and m not in cache['urls']]
     check('SW: كل الملفات المحلية والخطوط والأيقونات في الكاش', cache and not miss, miss)

@@ -1,8 +1,10 @@
 package __PKG__;
 
 import android.content.Context;
+import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -20,11 +22,22 @@ public class PrintHtmlPlugin extends Plugin {
     public void print(final PluginCall call) {
         final String html = call.getString("html", "");
         final String name = call.getString("name", "document");
+        final String orientation = call.getString("orientation", "portrait");
         getActivity().runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 try {
+                    if (printView != null) {
+                        try { printView.destroy(); } catch (Exception ignore) {}
+                        printView = null;
+                    }
                     final WebView webView = new WebView(getActivity());
+                    WebSettings ws = webView.getSettings();
+                    ws.setJavaScriptEnabled(false);
+                    ws.setAllowFileAccess(true);
+                    ws.setAllowContentAccess(true);
+                    ws.setDefaultTextEncodingName("UTF-8");
+
                     final boolean[] started = new boolean[] { false };
                     webView.setWebViewClient(new WebViewClient() {
                         @Override
@@ -34,7 +47,14 @@ public class PrintHtmlPlugin extends Plugin {
                             try {
                                 PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
                                 PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(name);
-                                pm.print(name, adapter, null);
+                                PrintAttributes.Builder builder = new PrintAttributes.Builder();
+                                if ("landscape".equalsIgnoreCase(orientation)) {
+                                    builder.setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape());
+                                } else {
+                                    builder.setMediaSize(PrintAttributes.MediaSize.ISO_A4.asPortrait());
+                                }
+                                builder.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                                pm.print(name, adapter, builder.build());
                                 call.resolve();
                             } catch (Exception e) {
                                 call.reject("print failed: " + e.getMessage());

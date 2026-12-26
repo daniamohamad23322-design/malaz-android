@@ -1,0 +1,8 @@
+[build]
+  publish = "www"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "no-store"

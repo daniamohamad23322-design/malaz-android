@@ -197,3 +197,95 @@
 - نسخة الويب تُقدَّم من الكاش المعتمد ولا تنتقل للجديد إلا بعد «تحديث الآن».
 - `www/_headers` يسمح لتطبيق الأندرويد بقراءة `version.json` من Netlify.
 - اختبار النظام: `python tests/update_gate.py` (غير مضاف إلى `build.yml`).
+
+
+---
+# التطوير الشامل لمنصة «ملاذ المعلم» — الإصدار الاحترافي المتكامل (2026-12-24)
+
+## ملخص المراحل المنفّذة (المراحل 1 إلى 7)
+1. **الفحص الشامل:** مراجعة جميع ملفات `malaz-apk-4.zip` وتحديد الفجوات والمشكلات الفعلية مع الحفاظ التام على المعرّفات ومفاتيح التخزين والاختبارات القائمة.
+2. **إصلاح Android Release APK والحافظة والطباعة:** إضافة `native/proguard-rules.pro` وحقنها في `native/setup.sh` مع فحوصات إيقاف بناء عند فقدان التسجيل، تحسين `native/PrintHtmlPlugin.java.txt` (A4 + portrait/landscape)، تقوية `www/app-bridge.js` (`ApkShare` + `MalazClipboard` + `MalazPrint`)، وإضافة نسخ أسماء الطلاب كاملةً دون تكرار أو نقص مع بديل WebView.
+3. **إعادة التصميم والمظهر والأفاتار وقفل PIN:** إضافة `www/malaz-pro.css` و`www/malaz-pro.js` بنظام `data-theme` (6 ألوان بدءاً بالزمردي `#1A7F73`) و`data-mode` و`data-font-size` وتطبيق قبل الرسم لمنع الوميض وتحديث `theme-color`، وتوحيد التصميم عبر جميع الشاشات، وإضافة أفاتار Inline SVG بلا ملامح وجه (معلمة محجبة / معلم) مع المخاطبة المذكرة والمؤنثة، وقفل PIN الاختياري بتجزئة `SHA-256` + Salt.
+4. **نظام التصدير والصور والطباعة:** توسيع `www/export-kit.js` و`www/export-center.js` لإضافة تصدير Excel للجدول الأسبوعي والملف الشامل الكامل، وتوليد صور PNG عالية الدقة بخلفية بيضاء دائماً للأقسام الستة، وطباعة مباشرة بخط Cairo محلياً بلا CDN.
+5. **المتابعة الذكية والتقارير والرسوم البيانية:** رادار المتابعة الذكي، البحث السريع، مستويات الطلاب (متميز / متوسط / يحتاج متابعة) مع الاقتراح التلقائي ورسائل واتساب المخصصة، ملف الطالب والتقرير الأسبوعي (نص واتساب + صورة PNG) ورسوم التطور SVG + مخطط دائري SVG، و«أين وصلنا؟» داخل كل حصة في الجدول.
+6. **الأدوات الصفية والتحسينات الإضافية:** قوالب شهادات «نجم الأسبوع»، خريطة المقاعد بالسحب والإفلات والتسجيل المباشر، قسم الأدوات الصفية (`classroomToolsPage`: القرعة الذكية والمؤقت الصفي ووضع العرض الصفي)، لوحة إنجازات المعلم، التقويم الدراسي (`academicCalendarPage`)، مركز الإشعارات، وإدارة المرفقات (IndexedDB).
+7. **الدمج والاختبارات والتسليم:** دمج الحقول الجديدة ضمن `appData` والنسخ الاحتياطي والمزامنة وكاش `www/sw.js`، وإضافة `tests/pro_features.py` وتضمينه مع `tests/update_gate.py` في `.github/workflows/build.yml`.
+
+## تعليمات مختصرة لبناء APK عبر GitHub Actions
+1. فك ضغط `malaz-apk-5.zip` واستبدال ملفات المستودع بالكامل (بما فيها `native/` و`www/` و`tests/` و`.github/workflows/build.yml`).
+2. تنفيذ Commit وPush إلى فرع `main` عبر GitHub Desktop.
+3. من تبويب **Actions** في GitHub، سيُشغَّل خط الاختبارات الكامل ثم بناء Release APK (وAAB عند توفر أسرار التوقيع) وفحصه بـ `tests/verify_built_apk.py`.
+4. تنزيل ملف APK من Artifacts وتثبيته مباشرة فوق النسخة الحالية دون حذف التطبيق للحفاظ على البيانات المحلية.
+
+
+---
+# إضافة بيانات التواصل الرسمية المركزية (2026-12-24)
+- **ملف الإعدادات المركزي (`www/contact-config.js`):** يجمع البريد الإلكتروني الرسمي (`Malaz.teacher2026@gmail.com`) ورابط تلغرام (`https://t.me/Teacher_Malaz`) في مكان واحد دون أي كلمات مرور أو مفاتيح وصول، ويغذّي الواجهة تلقائياً.
+- **الإعدادات (`settingsPage`):** أُضيف قسم «تواصل معنا» بأيقونات SVG واضحة ومتناسقة مع زري المراسلة بالبريد (`mailto:`) وفتح تلغرام مباشرة.
+- **حول التطبيق (`developerModal`):** أُضيفت بطاقة «تواصل معنا» مع بيانات البريد وتلغرام وزرّي التواصل المباشر.
+- **دعم Android (`native/setup.sh`):** أُضيفت استعلامات `<queries>` (`mailto` و`https`) إلى `AndroidManifest.xml` لضمان فتح تطبيق البريد وتلغرام على Android 11+، وأُضيف `/contact-config.js` إلى `www/sw.js` واختبارات `tests/pro_features.py` و`.github/workflows/build.yml`.
+
+
+---
+# المراجعة النهائية قبل الاعتماد (v43 — 2026-12-24)
+
+## ما تم إصلاحه في هذه المراجعة (`malaz-apk-7.zip`)
+1. **إصلاح رابط التحديث في `www/version.json`:** استُبدل الرابط التجريبي (`USERNAME/REPO`) بالرابط المباشر لملف APK على المستودع الحقيقي:
+   `https://github.com/daniamohamad23322-design/malaz-android/releases/latest/download/malaz-teacher-latest.apk`
+   مع تحديث `notes` بمحتوى التحديث الحقيقي بدلاً من النص التجريبي.
+2. **ضمان أن الرابط يشير إلى ملف APK فعلي قابل للتنزيل:** عُدّل `.github/workflows/build.yml` ليرفع نسخة ثابتة الاسم `malaz-teacher-latest.apk` مع كل إصدار موقّع (`release`) إلى جانب الملف المرقّم.
+3. **تطابق الإصدارات الكامل (v43):**
+   - `www/app-version.js`: `MALAZ_APP_VERSION = '43'`
+   - `www/sw.js`: `CACHE_NAME = 'malaz-v43-2026-12-24'`
+   - `www/version.json`: `"version": "43"`
+   - `tests/native_bridge.py`: تحديث توقّع الكاش إلى `malaz-v43-2026-12-24`.
+4. **ثبات الاعتماديات (`npm ci`):** أُدرجت إضافات Capacitor الأربع (`app`, `filesystem`, `local-notifications`, `share`) داخل `package.json`، وعُدّل `build.yml` لاستخدام `npm ci --legacy-peer-deps` تلقائياً بمجرد توفر `package-lock.json` (مع احتياطي مؤقت `npm install` لحين توليده).
+5. **ثبات الهوية والتوقيع:** بقي `appId = com.malaz.teacher.app` وإعدادات التوقيع (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) دون أي تغيير.
+6. **تعزيز الاختبارات (`tests/pro_features.py`):** أُضيفت فحوصات تلقائية لرابط APK المباشر، وتطابق الإصدارات، وثبات `appId`، وعمل أزرار البريد وتلغرام، ومحاكاة الترقية من بيانات `v42` دون فقدان.
+
+## ما لم يُختبَر ولم يُنفَّذ محلياً هنا (بصراحة تامة)
+- **لم يُولَّد `package-lock.json` هنا:** لعدم توفر `npm` أو اتصال بسجل npm داخل بيئة التحرير (وتوليده يدوياً بدون بصمات SHA-512 الحقيقية يكسر `npm ci`). يجب توليده مرة واحدة عبر `npm install --package-lock-only --legacy-peer-deps` ورفعه للمستودع.
+- **لم تُشغَّل اختبارات Chromium/Playwright و`javac` هنا:** لعدم توفر `Node.js` و`Playwright` و`javac` محلياً — ستعمل تلقائياً فور الرفع إلى GitHub Actions.
+- **لم يُبنَ ملف APK هنا ولم يُختبَر على هاتف Android حقيقي:** لعدم توفر Android SDK/Gradle ولا جهاز أندرويد ولا أسرار التوقيع هنا؛ لذلك **لا تُعتبر النسخة معتمدة للتوزيع النهائي قبل:**
+  1. نجاح جميع خطوات CI وبناء Release APK الموقّع على GitHub Actions (مع وسم `v43` لإنشاء Release يحوي `malaz-teacher-latest.apk`).
+  2. تثبيت APK الموقّع الجديد فوق النسخة السابقة (`v42`) على هاتف أندرويد حقيقي والتحقق فعلياً من: بقاء جميع بيانات الطلاب، فتح البريد وتلغرام، عمل مشاركة ملف APK، وتنزيل التحديث المباشر من رابط `version.json`.
+
+
+---
+# ترقية أتمتة الإصدار 43 (`malaz-apk-8.zip` — 2026-12-24)
+- أُضيف `.github/workflows/generate-lockfile.yml` لتوليد `package-lock.json` حقيقي عبر `npm` والتحقق من `npm ci --legacy-peer-deps` ورفعه للمستودع بضغطة زر واحدة.
+- عُدّل `.github/workflows/build.yml` لإلزام `npm ci` في الإصدارات الموسومة (`v*`)، والتحقق من وجود `dist/malaz-teacher-latest.apk` وتطابقه بايتاً ببايت مع APK الإصدار، وفحص الرابط المباشر `releases/latest/download/malaz-teacher-latest.apk` بـ `curl -fsIL` بعد النشر، والنشر التلقائي لمجلد `www/` (بما فيه `version.json`) إلى Netlify عند توفر `NETLIFY_AUTH_TOKEN` و`NETLIFY_SITE_ID`.
+- أُضيف `netlify.toml` لتوحيد إعدادات النشر ورؤوس `/version.json`.
+- عُزّز `tests/verify_built_apk.py` للتحقق داخل APK المبني من: ثبات `appId = com.malaz.teacher.app`، ووجود `PrintHtmlPlugin` وملفات Pro و`mailto`، وطباعة بصمة شهادة التوقيع عبر `apksigner verify --print-certs`.
+
+
+---
+# تدقيق الاستقرار النهائي قبل النشر (`malaz-apk-9.zip` — 2026-12-24)
+- **تحصين XSS في `www/malaz-pro.js`:** استبدال تمرير اسم الطالب في `onclick` بدالة `MalazPro.openStudentAttachments(sid)` لتجنّب كسر السلسلة عند احتواء الاسم على علامة اقتباس `'`، وإضافة `MutationObserver` لتحديث شريط حالة المزامنة السحابية في الرئيسية لحظياً.
+- **حماية قفل PIN مع زر الرجوع في أندرويد (`www/app-bridge.js`):** منع زر الرجوع الفيزيائي من التنقل خلف شاشة `#appPinLockOverlay.show`.
+- **منع الفتح المزدوج لتلغرام على Android WebView (`www/contact-config.js`):** تجنّب تكرار إطلاق رابط تلغرام حين تُرجع `window.open` قيمة `null` داخل WebView بعد فتح التطبيق الخارجي.
+- **الاختبارات المنفّذة فعلياً في هذه البيئة:** نجح `tests/apk_share_core.py` بالكامل (44/44 فحصاً فعلياً بـ OpenJDK 17 + ملفات ZIP/APK حقيقية + مطابقة SHA-256)، ونجحت جميع فحوصات البنية والتوازن ومحاكاة `native/setup.sh`.
+- **حالة الاعتماد:** غير معتمد للتوزيع النهائي بعد حتى يكتمل توليد `package-lock.json` وتشغيل CI وبناء APK الموقّع وتجربة الترقية فوق النسخة السابقة على جهاز Android حقيقي.
+
+
+---
+# تدقيق التحقق من شهادة التوقيع واختبارات الإصلاحات (`malaz-apk-10.zip` — 2026-12-25)
+
+## ما نُفّذ في هذه النسخة (بلا ميزات جديدة وبلا أي تغيير على الهوية أو البيانات)
+1. **التحقق الآلي من استمرارية شهادة توقيع APK (`tests/verify_built_apk.py` + `.github/workflows/build.yml`):**
+   - إضافة الخيارات: `--prev-apk`، `--expected-cert-sha256`، `--require-cert-match`، `--forbid-debug-cert`، و`--write-cert-sha256`.
+   - في `build.yml`: عند البناء الموقّع (`signed == 'true'`) يُستعلم عن أحدث GitHub Release منشور سابق يحوي ملف APK، ويُنزَّل تلقائياً لمقارنة `SHA-256` لشهادة التوقيع مع APK الجديد (مع دعم بصمة مرجعية مثبّتة عبر `EXPECTED_SIGNING_CERT_SHA256`).
+   - يفشل البناء فوراً عند أي اختلاف في شهادة التوقيع (لمنع خطأ `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) أو عند استخدام شهادة `Android Debug`، مع حفظ البصمة العامة في `dist/SIGNING_CERT_SHA256.txt` دون طباعة أي أسرار أو كلمات مرور.
+   - إضافة الاختبار الآلي `tests/verify_apk_cert.py` وربطه بمهمة `test` في `build.yml`.
+2. **إضافة اختبارات مخصصة للإصلاحات الأربعة الجديدة:**
+   - `tests/pro_features.py`: اختبار تحصين XSS وعلامات الاقتباس في مرفقات الطالب (`MalazPro.openStudentAttachments`)، واختبار التحديث اللحظي لشريط المزامنة وألوانه عبر `MutationObserver` دون إعادة تحميل، واختبار منع الفتح المزدوج لتلغرام في `Android WebView` مقابل بقاء البديل في المتصفح العادي.
+   - `tests/native_bridge.py`: اختبار منع زر الرجوع الفيزيائي في أندرويد من تجاوز شاشة قفل PIN (`#appPinLockOverlay.show`).
+3. **إصلاح لون تحذير المزامنة (`www/malaz-pro.js`):**
+   - توحيد تحديث شريط المزامنة في دالة `updateHomeSyncBar()`، وضبط لون نقطة الحالة إلى البرتقالي `#D97706` لرسالة «⚠️ حدّثي التطبيق لمتابعة المزامنة» (وصيغتها المذكّرة «⚠️ حدّث التطبيق لمتابعة المزامنة») بدلاً من الأخضر.
+4. **الحفاظ الكامل على الثوابت والبيانات:**
+   - بقيت القيم دون أي تعديل: `appId = com.malaz.teacher.app`، `STORAGE_KEY = 'myclass_multidata_malaz_v20'`، `APP_SCHEMA_VERSION = 21`، وجدول Supabase `teacher_data`، وجميع ملفات التطبيق والإعدادات الأخرى.
+
+## ما اختُبر فعلياً هنا مقابل ما يحتاج GitHub Actions وهاتف أندرويد
+- **اختُبر فعلياً ونجح هنا:** `tests/verify_apk_cert.py` (26/26 فحصاً مع شهادات X.509 مولّدة عبر `openssl` وملفات APK تجريبية و`apksigner` محاكى)، فحص صياغة بايثون (`py_compile`) لجميع ملفات `tests/*.py` الـ 13، صحة ملفات JSON، التوازن البنيوي لـ `www/malaz-pro.js`، وفحص `native/setup.sh` على شجرة أندرويد تجريبية.
+- **لم يُشغَّل هنا (لعدم توفر `node` و`playwright`/`chromium` و`javac` و`Android SDK` هنا):** اختبارات Playwright (`pro_features.py`، `native_bridge.py`، `smoke.py`، `regression.py`، `export_flow.py`، `export_more.py`، `apk_share_js.py`، `wa_groups.py`، `wa_features.py`، `update_gate.py`)، و`apk_share_core.py` (يحتاج `javac`)، وبناء APK الموقّع ومقارنة شهادة الإصدار السابق الحقيقية — وتعمل جميعها تلقائياً على GitHub Actions فور الرفع.
+- **حالة الاعتماد:** لا تُعتمد النسخة للتوزيع العام قبل نجاح كامل CI على GitHub Actions، ومطابقة شهادة التوقيع الحقيقية، وتجربة الترقية الفعلية فوق النسخة المثبّتة على هاتف أندرويد حقيقي.

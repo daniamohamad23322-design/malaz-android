@@ -17,6 +17,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="app-version.js"></script>
+<script src="contact-config.js"></script>
 <script src="export-kit.js"></script>
 <script src="app-bridge.js"></script>
 <script src="export-center.js"></script>
@@ -24,7 +25,25 @@
 <title>منصة ملاذ المعلم — أدوات إدارة الصف</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0F172A">
+<meta name="theme-color" content="#1A7F73">
+<script>
+/* تطبيق الثيم والوضع الليلي وحجم الخط قبل أول رسم للصفحة لمنع أي وميض ألوان */
+(function(){
+  var colors = { emerald:'#1A7F73', royal:'#2563EB', violet:'#7C3AED', rose:'#DB2777', amber:'#D97706', navy:'#1E293B' };
+  var p = { theme:'emerald', mode:'light', fontSize:'md' };
+  try {
+    var raw = localStorage.getItem('malaz_ui_prefs');
+    if(raw){ var o = JSON.parse(raw); if(o.theme) p.theme = o.theme; if(o.mode) p.mode = o.mode; if(o.fontSize) p.fontSize = o.fontSize; }
+  } catch(e){}
+  var r = document.documentElement;
+  r.setAttribute('data-theme', colors[p.theme] ? p.theme : 'emerald');
+  r.setAttribute('data-mode', p.mode === 'dark' ? 'dark' : 'light');
+  r.setAttribute('data-font-size', (p.fontSize === 'sm' || p.fontSize === 'lg') ? p.fontSize : 'md');
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', p.mode === 'dark' ? '#0B1120' : (colors[p.theme] || '#1A7F73'));
+})();
+</script>
+<link rel="stylesheet" href="malaz-pro.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -917,23 +936,38 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
      صفحة 2: الصفحة الرئيسية
      ============================================================ -->
 <div id="homePage" class="page">
-  <!-- بطاقة الترحيب -->
-  <div class="welcome-hero-card">
-    <div class="hero-top-row">
-      <div class="hero-avatar-halo" id="welcomeAvatar">🏫</div>
-      <div class="hero-meta-box">
-        <div class="hero-school-title" id="welcomeSchoolText">مدرستك</div>
-        <div class="hero-teacher-name" id="welcomeTeacherText">أهلاً بك 🌸</div>
-        <div class="hero-greeting-text" id="welcomeGreetingText">صباح التميز والهمة العالية ☀️</div>
+  <!-- بطاقة الترحيب العصرية المتدرجة -->
+  <div class="welcome-hero-card mz-hero">
+    <div class="mz-hero-top">
+      <div class="mz-hero-identity">
+        <div class="hero-avatar-halo mz-avatar-ring" id="welcomeAvatar" onclick="navigateTo('settingsPage')" title="هوية المعلم/المعلمة">🏫</div>
+        <div class="hero-meta-box" style="min-width:0;">
+          <div class="mz-hero-hello" id="welcomeTeacherText">أهلاً بك 🌸</div>
+          <div class="mz-hero-sub" id="welcomeSchoolText">مدرستك</div>
+          <div class="hero-greeting-text" id="welcomeGreetingText" style="font-size:.7rem;margin-top:1px;">صباح التميز والهمة العالية ☀️</div>
+        </div>
       </div>
-      <div class="hero-actions">
-        <button type="button" class="hero-action-btn" onclick="toggleReaderMode()" title="وضع القراءة">📖</button>
-        <button type="button" class="hero-action-btn" onclick="toggleDarkMode()" title="الوضع الليلي"><span id="darkModeIcon">🌙</span></button>
+      <div class="mz-hero-icons">
+        <button type="button" class="mz-icon-btn" id="heroQuickSearchBtn" onclick="MalazPro.openQuickSearch()" title="بحث سريع عن طالب" aria-label="بحث سريع">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button type="button" class="mz-icon-btn" id="heroNotifBtn" onclick="MalazPro.openNotificationsCenter()" title="مركز الإشعارات" aria-label="الإشعارات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="mz-notif-badge" id="heroNotifBadge">0</span>
+        </button>
+        <button type="button" class="mz-icon-btn" onclick="toggleDarkMode()" title="الوضع الليلي" aria-label="الوضع الليلي"><span id="darkModeIcon">🌙</span></button>
       </div>
     </div>
-    <div class="hero-bottom-row">
-      <div class="hero-pill" onclick="toggleSemester()"><span id="termBadge">🍂 الفصل الأول</span> (تبديل ⇄)</div>
-      <div class="hero-pill" style="background:rgba(255,255,255,0.28);" onclick="openSwitchClassModal()"><span id="heroClassTypeBadge">👫 صف مختلط</span> ⇄</div>
+    <div class="mz-hero-brand">
+      <div class="mz-brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a3 3 0 0 1 2 1 3 3 0 0 1 2-1h5.5A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5H14a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4.5A2.5 2.5 0 0 1 2 18.5z"/><line x1="12" y1="4" x2="12" y2="21"/></svg>
+      </div>
+      <div class="mz-hero-brand-title">منصة ملاذ المعلم</div>
+    </div>
+    <div class="mz-hero-pills">
+      <div class="hero-pill" onclick="toggleSemester()"><span id="termBadge">🍂 الفصل الأول</span> ⇄</div>
+      <div class="hero-pill" onclick="openSwitchClassModal()"><span id="heroClassTypeBadge">👫 صف مختلط</span> ⇄</div>
+      <div class="hero-pill" onclick="toggleReaderMode()" title="وضع القراءة">📖 القراءة</div>
     </div>
   </div>
 
@@ -1005,10 +1039,89 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
     <button type="button" class="tool-btn groups" onclick="openGroupsGeneratorModal()" style="min-width:200px;">👥 توزيع المجموعات التعاونية</button>
   </div>
 
-  <!-- بطاقات الإحصائيات -->
-  <div class="stat-grid">
-    <div class="stat-card"><div class="value" id="statStudents">0</div><div class="label" id="lblStatStudents">إجمالي التلاميذ</div></div>
-    <div class="stat-card"><div class="value" id="statAbsent" style="color:var(--danger);">0</div><div class="label" id="lblStatAbsent">الغياب اليوم</div></div>
+  <!-- إحصائيات سريعة (3 بطاقات عصرية) -->
+  <div class="mz-section-heading"><span>إحصائيات سريعة</span><span style="font-size:.72rem;color:var(--text-light);">تحديث فوري</span></div>
+  <div class="mz-kpi-grid">
+    <div class="mz-kpi-card kpi-teal" onclick="navigateTo('studentsPage')">
+      <div class="mz-kpi-top">
+        <div class="mz-kpi-val" id="statStudents">0</div>
+        <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="11" width="4" height="8" rx="1.5" fill="var(--primary)" opacity=".45"/><rect x="9" y="7" width="4" height="12" rx="1.5" fill="var(--primary)" opacity=".7"/><rect x="16" y="2" width="4" height="17" rx="1.5" fill="var(--primary)"/></svg>
+      </div>
+      <div class="mz-kpi-label" id="lblStatStudents">الطلاب المسجلون</div>
+      <div class="mz-kpi-sub">الغياب اليوم: <span id="statAbsent" style="color:var(--danger);">0</span></div>
+    </div>
+    <div class="mz-kpi-card kpi-teal" onclick="navigateTo('attendancePage')">
+      <div class="mz-kpi-top">
+        <div class="mz-kpi-val" id="kpiAttendancePct">—</div>
+        <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--border)" stroke-width="4"/>
+          <circle id="kpiAttendanceRing" cx="20" cy="20" r="16" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5" transform="rotate(-90 20 20)"/>
+        </svg>
+      </div>
+      <div class="mz-kpi-label" id="lblStatAbsent">نسبة حضور اليوم</div>
+      <div class="mz-kpi-sub" id="kpiAttendanceSub">اضغط للتفقد</div>
+    </div>
+    <div class="mz-kpi-card kpi-gold" onclick="navigateTo('behaviorPage')">
+      <div class="mz-kpi-top">
+        <div class="mz-kpi-val" id="kpiBehaviorScore">0</div>
+        <span style="font-size:1.3rem;">⭐</span>
+      </div>
+      <div class="mz-kpi-label">نقاط السلوك المميز</div>
+      <div class="mz-kpi-sub" id="kpiBehaviorSub" style="color:#B45309;">لوحة التميز</div>
+    </div>
+  </div>
+
+  <!-- رادار المتابعة الذكي (يظهر تلقائياً عند وجود تنبيهات حقيقية فقط) -->
+  <div id="smartRadarCard" class="mz-radar-card" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <b style="font-size:.9rem;color:var(--text);">📡 رادار المتابعة الذكي</b>
+      <button type="button" class="btn btn-sm btn-outline" style="padding:3px 10px;font-size:.72rem;" onclick="navigateTo('followUpPage')">عرض الكل</button>
+    </div>
+    <div id="smartRadarList"></div>
+  </div>
+
+  <!-- أدوات المعلم السريعة (2x2 مثل التصميم المرجعي) -->
+  <div class="mz-section-heading"><span>أدوات المعلم السريعة</span></div>
+  <div class="mz-quick-grid">
+    <button type="button" class="mz-quick-card" onclick="soundClick(); openModal('waGroupsModal');">
+      <div class="mz-quick-icon" style="background:#DCFCE7;color:#15803D;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+      <div class="mz-tool-title">مجموعات الإرسال</div>
+      <div class="mz-tool-sub">إرسال جماعي سريع</div>
+    </button>
+    <button type="button" class="mz-quick-card" onclick="soundClick(); openModal('whatsappTemplatesModal');">
+      <div class="mz-quick-icon" style="background:#E6F5F3;color:#1A7F73;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="mz-tool-title">قوالب واتساب</div>
+      <div class="mz-tool-sub">رسائل جاهزة ومخصصة</div>
+    </button>
+    <button type="button" class="mz-quick-card" onclick="soundNav(); navigateTo('classroomToolsPage');">
+      <div class="mz-quick-icon" style="background:#FEF3C7;color:#B45309;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+      <div class="mz-tool-title">الأدوات الصفية</div>
+      <div class="mz-tool-sub">القرعة • المؤقت • العرض الصفي</div>
+    </button>
+    <button type="button" class="mz-quick-card" onclick="soundNav(); navigateTo('academicCalendarPage');">
+      <div class="mz-quick-icon" style="background:#EFF6FF;color:#2563EB;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      <div class="mz-tool-title">التقويم الدراسي</div>
+      <div class="mz-tool-sub">الامتحانات والمناسبات والواجبات</div>
+    </button>
+  </div>
+
+  <!-- جدول الحصص اليوم -->
+  <div class="mz-section-heading"><span>الجدول والمهام اليومية</span></div>
+  <div class="mz-today-schedule">
+    <div class="mz-today-sched-head">
+      <span>📅 جدول الحصص اليوم</span>
+      <button type="button" onclick="soundNav(); navigateTo('schedulePage')">عرض الكل</button>
+    </div>
+    <div id="homeTodayScheduleList"></div>
+  </div>
+
+  <!-- لوحة إنجازات المعلم الأسبوعية -->
+  <div class="card" style="padding:13px 14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <b style="font-size:.88rem;color:var(--text);">🏅 ملخص إنجازاتك الأسبوعية</b>
+      <button type="button" class="btn btn-sm btn-outline" style="padding:3px 9px;font-size:.7rem;" onclick="openExportCenter()">📁 التصدير</button>
+    </div>
+    <div class="mz-ach-grid" id="teacherAchievementsGrid"></div>
   </div>
 
   <!-- تبويبات الأقسام الثلاثة -->
@@ -1068,8 +1181,15 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
     </div>
   </div>
 
-  <!-- زر الإعدادات -->
-  <button type="button" class="btn btn-primary" style="padding:15px;font-size:1rem;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--primary-dark));box-shadow:0 6px 18px rgba(59,89,152,0.3);" onclick="soundNav(); navigateTo('settingsPage');">⚙️ الإعدادات وإدارة الصفوف</button>
+  <!-- شريط حالة المزامنة السحابية -->
+  <div class="mz-sync-bar" onclick="soundClick(); if(typeof malazSyncNow==='function') malazSyncNow();">
+    <span class="mz-sync-dot"></span>
+    <span id="homeSyncBarText">مزامنة البيانات السحابية: جاهزة</span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:8px;">
+    <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="MalazPro.openAttachments('general','all','مرفقات وملفات الصف')">📎 المرفقات والملفات</button>
+    <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="soundNav(); navigateTo('settingsPage');">⚙️ الإعدادات وإدارة الصفوف</button>
+  </div>
 </div>
 
 <!-- ============================================================
@@ -1121,13 +1241,29 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
       <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="toggleAllStudentCards(true)" title="فتح كل البطاقات">▾ فتح الكل</button>
       <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="toggleAllStudentCards(false)" title="طيّ كل البطاقات">▴ طيّ الكل</button>
     </div>
-    <div style="display:flex;gap:6px;margin-bottom:8px;">
-      <button type="button" class="btn btn-sm btn-success" style="flex:1;" onclick="downloadCsvTemplate()">📄 تنزيل نموذج فارغ</button>
+    <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-primary" id="btnCopyStudentNames" style="flex:1;" onclick="MalazPro.copyAllStudentNames(true)">📋 نسخ أسماء الطلاب (مرقّمة)</button>
+      <button type="button" class="btn btn-sm btn-outline" id="btnCopyStudentNamesPlain" style="flex:1;" onclick="MalazPro.copyAllStudentNames(false)">📋 نسخ الأسماء فقط</button>
     </div>
-    <div style="display:flex;gap:4px;">
+    <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-success" style="flex:1;" onclick="MalazExport.students()">📊 Excel</button>
+      <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="MalazExport.image('students')">🖼️ صورة PNG</button>
+      <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="downloadCsvTemplate()">📄 نموذج CSV</button>
+    </div>
+    <div style="display:flex;gap:4px;margin-bottom:8px;">
       <button type="button" class="btn btn-sm btn-primary" id="btnFilterAll" onclick="setStudentGenderFilter('all')" style="flex:1;">الكل</button>
       <button type="button" class="btn btn-sm btn-outline" id="btnFilterMale" onclick="setStudentGenderFilter('male')" style="flex:1;">البنين 👦</button>
       <button type="button" class="btn btn-sm btn-outline" id="btnFilterFemale" onclick="setStudentGenderFilter('female')" style="flex:1;">البنات 👧</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+      <button type="button" class="btn btn-sm btn-primary" id="btnLvlFilter_all" onclick="MalazPro.setStudentLevelFilter('all')" style="flex:1;padding:6px 4px;font-size:.72rem;">كل المستويات</button>
+      <button type="button" class="btn btn-sm btn-outline" id="btnLvlFilter_excellent" onclick="MalazPro.setStudentLevelFilter('excellent')" style="flex:1;padding:6px 4px;font-size:.72rem;">🌟 متميز</button>
+      <button type="button" class="btn btn-sm btn-outline" id="btnLvlFilter_average" onclick="MalazPro.setStudentLevelFilter('average')" style="flex:1;padding:6px 4px;font-size:.72rem;">📘 متوسط</button>
+      <button type="button" class="btn btn-sm btn-outline" id="btnLvlFilter_needs_support" onclick="MalazPro.setStudentLevelFilter('needs_support')" style="flex:1;padding:6px 4px;font-size:.72rem;">🔎 متابعة</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-whatsapp" style="flex:1;font-size:.72rem;padding:6px;" onclick="MalazPro.sendLevelGroupWhatsApp('excellent')">💬 رسالة للمتميزين</button>
+      <button type="button" class="btn btn-sm btn-whatsapp" style="flex:1;font-size:.72rem;padding:6px;background:linear-gradient(135deg,#D97706,#B45309);" onclick="MalazPro.sendLevelGroupWhatsApp('needs_support')">💬 رسالة لمن يحتاج متابعة</button>
     </div>
   </div>
   <div class="card">
@@ -1490,6 +1626,14 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
       <button type="button" class="btn btn-sm btn-outline" id="certStyleClassicBtn" style="flex:1;" onclick="setCertStyle('classic')">🏛️ نمط كلاسيكي</button>
     </div>
 
+    <h4 style="margin:14px 0 8px;color:var(--primary-dark);font-size:0.95rem;">🌟 قوالب «نجم الأسبوع» السريعة</h4>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.applyStarCertPreset('spelling')">✏️ بطل الإملاء</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.applyStarCertPreset('reading')">📖 نجم القراءة</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.applyStarCertPreset('behavior')">⭐ بطل السلوك</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.applyStarCertPreset('distinguished')">🏆 الطالب المتميز</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.applyStarCertPreset('custom')">✨ لقب مخصص</button>
+    </div>
     <h4 style="margin:14px 0 10px;color:var(--primary-dark);font-size:0.95rem;">3️⃣ تعديل النصوص بحرية</h4>
     <div class="form-group"><label>عنوان الشهادة:</label><input type="text" id="certTitleInput"></div>
     <div class="form-group"><label>لقب التلميذ (يتغير تلقائياً حسب الجنس):</label><input type="text" id="certBadgeInput"></div>
@@ -1684,8 +1828,38 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
   <input type="file" id="excelFileInput" style="display:none;" accept=".csv" onchange="handleExcelImport(event)">
   <input type="file" id="backupFileInput" style="display:none;" onchange="handleBackupFileImport(event)">
 
-  <div class="settings-section-title">🎨 المظهر</div>
+  <div class="settings-section-title">👤 هوية المعلم / المعلمة والأفاتار</div>
+  <div class="settings-group-card" style="padding-top:10px;">
+    <div style="display:flex;align-items:center;gap:12px;padding:4px 14px 8px;">
+      <div id="settingsAvatarPreview" style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid var(--primary);flex-shrink:0;"></div>
+      <div style="font-size:.78rem;color:var(--text-light);line-height:1.5;">اختر الصفة لتحديث الأفاتار المينيمال وصيغة المخاطبة في كامل المنصة والتقارير.</div>
+    </div>
+    <div class="mz-seg-control two">
+      <button type="button" class="mz-seg-btn" id="genderBtn_male" onclick="MalazPro.setTeacherGender('male')">معلم</button>
+      <button type="button" class="mz-seg-btn" id="genderBtn_female" onclick="MalazPro.setTeacherGender('female')">معلمة</button>
+    </div>
+  </div>
+
+  <div class="settings-section-title">🎨 المظهر والألوان والخط والخصوصية</div>
   <div class="settings-group-card">
+    <div style="padding:12px 16px 4px;font-size:.8rem;font-weight:800;color:var(--text);">لون الثيم الرئيسي (6 ألوان):</div>
+    <div class="mz-color-dots">
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_emerald" style="background:#1A7F73;" onclick="MalazPro.setThemeColor('emerald')" title="الزمردي" aria-label="الزمردي"></button><div class="mz-color-name">الزمردي</div></div>
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_royal" style="background:#2563EB;" onclick="MalazPro.setThemeColor('royal')" title="الأزرق الملكي" aria-label="الأزرق الملكي"></button><div class="mz-color-name">الملكي</div></div>
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_violet" style="background:#7C3AED;" onclick="MalazPro.setThemeColor('violet')" title="البنفسجي" aria-label="البنفسجي"></button><div class="mz-color-name">البنفسجي</div></div>
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_rose" style="background:#DB2777;" onclick="MalazPro.setThemeColor('rose')" title="الوردي" aria-label="الوردي"></button><div class="mz-color-name">الوردي</div></div>
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_amber" style="background:#D97706;" onclick="MalazPro.setThemeColor('amber')" title="العنبر" aria-label="العنبر"></button><div class="mz-color-name">العنبر</div></div>
+      <div style="text-align:center;"><button type="button" class="mz-color-dot" id="themeDot_navy" style="background:#1E293B;" onclick="MalazPro.setThemeColor('navy')" title="الكحلي" aria-label="الكحلي"></button><div class="mz-color-name">الكحلي</div></div>
+    </div>
+    <div style="padding:4px 16px 2px;font-size:.8rem;font-weight:800;color:var(--text);border-top:1px solid var(--border);padding-top:10px;">حجم الخط:</div>
+    <div class="mz-seg-control">
+      <button type="button" class="mz-seg-btn" id="fontBtn_sm" onclick="MalazPro.setFontSize('sm')">صغير</button>
+      <button type="button" class="mz-seg-btn" id="fontBtn_md" onclick="MalazPro.setFontSize('md')">متوسط</button>
+      <button type="button" class="mz-seg-btn" id="fontBtn_lg" onclick="MalazPro.setFontSize('lg')">كبير</button>
+    </div>
+    <div class="setting-menu-item" style="border-top:1px solid var(--border);" onclick="MalazPro.openPinLockSettings()">
+      <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEE2E2;color:#B91C1C;">🔐</div><div><h4>قفل التطبيق برمز PIN</h4><div id="settingsPinLockHint" style="font-size:.72rem;color:var(--text-light);">غير مفعّل (اختياري)</div></div></div><div>›</div>
+    </div>
     <div class="setting-menu-item" onclick="toggleDarkMode()">
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEF3C7;color:#B45309;">🌙</div><div><h4>الوضع الليلي</h4></div></div>
       <div><label class="ios-switch" onclick="event.stopPropagation()"><input type="checkbox" id="toggleDarkModeCheck" onchange="toggleDarkMode()"><span class="ios-slider"></span></label></div>
@@ -1711,6 +1885,34 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
     <div class="setting-menu-item" onclick="soundClick(); openModal('waGroupsModal');">
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#DCFCE7;color:#15803D;">🔗</div><div><h4>مجموعات الإرسال</h4></div></div><div>›</div>
     </div>
+  </div>
+
+  <div class="settings-section-title" id="contactSettingsSection">📬 تواصل معنا</div>
+  <div class="settings-group-card">
+    <a class="setting-menu-item" id="settingsContactEmailBtn" data-contact-mailto href="mailto:" onclick="event.preventDefault(); MalazContact.openEmail();" style="text-decoration:none;color:inherit;">
+      <div class="setting-item-lead">
+        <div class="mz-contact-icon email" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <div>
+          <h4>مراسلة عبر البريد الإلكتروني</h4>
+          <div data-contact-email dir="ltr" style="font-size:.75rem;color:var(--text-light);text-align:right;"></div>
+        </div>
+      </div>
+      <div>›</div>
+    </a>
+    <a class="setting-menu-item" id="settingsContactTelegramBtn" data-contact-telegram-href href="https://t.me/" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); MalazContact.openTelegram();" style="text-decoration:none;color:inherit;">
+      <div class="setting-item-lead">
+        <div class="mz-contact-icon telegram" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5L2.8 10.7c-.9.35-.88 1.62.03 1.94l4.75 1.64 1.82 5.46c.24.72 1.15.93 1.68.38l2.62-2.72 4.86 3.56c.62.45 1.5.12 1.67-.63L22.9 4.78c.18-.85-.63-1.56-1.4-1.28z"/><line x1="7.6" y1="14.3" x2="21.2" y2="4.1"/></svg>
+        </div>
+        <div>
+          <h4>التواصل عبر تلغرام</h4>
+          <div data-contact-telegram-handle dir="ltr" style="font-size:.75rem;color:var(--text-light);text-align:right;"></div>
+        </div>
+      </div>
+      <div>›</div>
+    </a>
   </div>
 
   <div class="settings-section-title">🌟 عن المنظومة</div>
@@ -1740,7 +1942,7 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#E0E7FF;color:#4338CA;">🔤</div><div><h4>فحص ملفات الخطوط</h4></div></div><div>›</div>
     </div>
     <div class="setting-menu-item" onclick="soundClick(); openModal('developerModal');">
-      <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEF3C7;color:#B45309;">🌸</div><div><h4>عن المنصة</h4></div></div><div>›</div>
+      <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEF3C7;color:#B45309;">🌸</div><div><h4>حول التطبيق وعن المنصة</h4></div></div><div>›</div>
     </div>
     <div class="setting-menu-item" onclick="soundWarning(); logoutAndSwitchAccount();">
       <div class="setting-item-lead"><div class="setting-icon-box" style="background:#FEE2E2;color:#991B1B;">🔒</div><div><h4>تسجيل الخروج</h4></div></div><div>›</div>
@@ -1813,6 +2015,10 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
     <h4 style="color:var(--primary-dark);margin-bottom:10px;font-size:.9rem;">🔄 مقارنة الفصل الأول والفصل الثاني (متوسطات الصف)</h4>
     <div id="chartTermComparison"></div>
   </div>
+  <div class="card">
+    <h4 style="color:var(--primary-dark);margin-bottom:10px;font-size:.9rem;">🍩 توزيع متوسط درجات المواد (SVG محلي)</h4>
+    <div id="proAnalyticsDonut"></div>
+  </div>
   <div class="card"><button type="button" class="btn btn-primary" onclick="printAnalyticsReport()">🖨️ طباعة التقرير للإدارة</button></div>
 </div>
 
@@ -1833,15 +2039,51 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
   <button type="button" class="sb-fullscreen-btn" onclick="requestSmartBoardFullscreen()">⛶ ملء الشاشة</button>
   <button type="button" class="sb-shortcut-btn" onclick="explainSmartBoardShortcut()">📌 اختصار للشاشة الرئيسية</button>
   <button type="button" class="sb-privacy-btn" id="sbPrivacyBtn" onclick="togglePrivacyMode()">🙈 وضع الخصوصية</button>
-  <div class="sb-clock" id="sbClockText">--:--:--</div>
-  <div class="sb-date" id="sbDateText">-- / -- / ----</div>
-  <div class="sb-status-card">
-    <div class="sb-status-text" id="sbStatusText">جاري الحساب...</div>
-    <div class="sb-timer-text" id="sbTimerText"></div>
+  <div class="sb-mode-tabs" style="margin-top:44px;">
+    <button type="button" class="sb-mode-tab active" id="sbTab_clock" onclick="MalazPro.switchSmartBoardTab('clock')">🕒 الساعة والحصة</button>
+    <button type="button" class="sb-mode-tab" id="sbTab_honors" onclick="MalazPro.switchSmartBoardTab('honors')">🏆 لوحة الشرف</button>
+    <button type="button" class="sb-mode-tab" id="sbTab_draw" onclick="MalazPro.switchSmartBoardTab('draw')">🎲 القرعة</button>
+    <button type="button" class="sb-mode-tab" id="sbTab_timer" onclick="MalazPro.switchSmartBoardTab('timer')">⏱️ المؤقت</button>
   </div>
-  <div class="sb-star-card">
-    <div style="font-weight:900;color:var(--primary-dark);font-size:.95rem;margin-bottom:4px;">👑 نجم/نجمة الأسبوع</div>
-    <div id="sbStarText" style="font-weight:800;color:var(--primary);font-size:1.1rem;">--</div>
+  <div class="sb-panel" id="sbPanel_clock">
+    <div class="sb-clock" id="sbClockText">--:--:--</div>
+    <div class="sb-date" id="sbDateText">-- / -- / ----</div>
+    <div class="sb-status-card" style="margin-inline:auto;">
+      <div class="sb-status-text" id="sbStatusText">جاري الحساب...</div>
+      <div class="sb-timer-text" id="sbTimerText"></div>
+    </div>
+    <div class="sb-star-card" style="margin-inline:auto;">
+      <div style="font-weight:900;color:var(--primary-dark);font-size:.95rem;margin-bottom:4px;">👑 نجم/نجمة الأسبوع</div>
+      <div id="sbStarText" style="font-weight:800;color:var(--primary);font-size:1.1rem;">--</div>
+    </div>
+  </div>
+  <div class="sb-panel" id="sbPanel_honors" style="display:none;">
+    <div class="sb-big-card">
+      <h2 style="margin-bottom:12px;color:var(--primary-dark);">🏆 لوحة الشرف الصفية</h2>
+      <div id="sbHonorsList"></div>
+    </div>
+  </div>
+  <div class="sb-panel" id="sbPanel_draw" style="display:none;">
+    <div class="sb-big-card">
+      <h2 style="margin-bottom:12px;color:var(--primary-dark);">🎲 القرعة العشوائية الصفية</h2>
+      <div id="sbDrawWinnerBox" style="display:none;padding:24px;border-radius:18px;background:var(--primary-light);color:var(--primary-dark);margin-bottom:16px;"></div>
+      <button type="button" class="btn btn-primary" style="font-size:1.15rem;padding:16px;" onclick="MalazPro.runSmartDraw('sbDrawWinnerBox')">🎲 اسحب اسماً الآن</button>
+    </div>
+  </div>
+  <div class="sb-panel" id="sbPanel_timer" style="display:none;">
+    <div class="sb-big-card">
+      <h2 style="margin-bottom:8px;color:var(--primary-dark);">⏱️ المؤقت الصفي</h2>
+      <div id="sbTimerBigDisplay" style="font-size:4.2rem;font-weight:900;color:var(--primary);font-family:monospace;margin:10px 0;">02:00</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="MalazPro.setClassroomTimerPreset(60)">1 د</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="MalazPro.setClassroomTimerPreset(120)">2 د</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="MalazPro.setClassroomTimerPreset(300)">5 د</button>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" class="btn btn-success btn-sm" onclick="MalazPro.toggleClassroomTimer()">▶️ بدء / إيقاف مؤقت</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="MalazPro.resetClassroomTimer()">🔄 إعادة</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1885,6 +2127,85 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
 </div>
 
 </div>
+
+<div id="classroomToolsPage" class="page">
+  <div class="section-header"><button class="back-btn" onclick="navigateBack()">←</button><div class="section-title">🧰 الأدوات الصفية التفاعلية</div></div>
+  <div class="card">
+    <h4 style="margin-bottom:8px;color:var(--primary-dark);">🎲 القرعة العشوائية الذكية</h4>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;font-size:.82rem;">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;"><input type="checkbox" id="ctExcludeAbsentChk" checked onchange="MalazPro.refreshDashboard()"> استبعاد الغائبين اليوم تلقائياً</label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;"><input type="checkbox" id="ctNoRepeatChk" checked> عدم تكرار الطالب حتى تنتهي القائمة</label>
+    </div>
+    <div id="ctDrawCounter" style="font-size:.76rem;color:var(--text-light);margin-bottom:8px;font-weight:700;"></div>
+    <div id="ctDrawWinnerBox" class="spin-winner-box" style="margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-primary" style="flex:2;" onclick="MalazPro.runSmartDraw('ctDrawWinnerBox')">🎲 اختيار طالب عشوائي</button>
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="MalazPro.resetSmartDraw()">🔄 إعادة</button>
+    </div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <h4 style="margin-bottom:10px;color:var(--primary-dark);text-align:right;">⏱️ المؤقت الصفي</h4>
+    <div style="position:relative;width:130px;height:130px;margin:0 auto 12px;">
+      <svg width="130" height="130" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" stroke-width="8"/>
+        <circle id="ctTimerRing" cx="60" cy="60" r="52" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div id="ctTimerDisplay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:900;font-family:monospace;color:var(--primary);">02:00</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="MalazPro.setClassroomTimerPreset(60)">1 دقيقة</button>
+      <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="MalazPro.setClassroomTimerPreset(120)">دقيقتان</button>
+      <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="MalazPro.setClassroomTimerPreset(300)">5 دقائق</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+      <input type="number" id="ctCustomMinInput" min="1" max="60" value="3" style="width:76px;text-align:center;padding:8px;border-radius:10px;border:1.5px solid var(--border);font-weight:800;">
+      <span style="font-size:.82rem;font-weight:700;">دقيقة</span>
+      <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="MalazPro.setClassroomTimerPreset((parseInt(document.getElementById('ctCustomMinInput').value,10)||1)*60)">تعيين وقت مخصص</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-success" id="ctTimerStartPauseBtn" style="flex:2;" onclick="MalazPro.toggleClassroomTimer()">▶️ بدء</button>
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="MalazPro.resetClassroomTimer()">🔄 إعادة ضبط</button>
+    </div>
+  </div>
+  <div class="card">
+    <h4 style="margin-bottom:8px;color:var(--primary-dark);">🖥️ وضع العرض الصفي (البروجيكتور)</h4>
+    <p style="font-size:.8rem;color:var(--text-light);margin-bottom:10px;line-height:1.6;">يعرض لوحة الشرف والقرعة والمؤقت بخط كبير وواضح مع إخفاء جميع الأرقام والمعلومات الخاصة تلقائياً.</p>
+    <button type="button" class="btn btn-primary" onclick="soundNav(); navigateTo('smartBoardPage');">⛶ فتح وضع العرض الصفي بملء الشاشة</button>
+  </div>
+</div>
+
+<div id="academicCalendarPage" class="page">
+  <div class="section-header"><button class="back-btn" onclick="navigateBack()">←</button><div class="section-title">🗓️ التقويم الدراسي والمناسبات</div></div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.shiftCalendarMonth(-1)">◀ السابق</button>
+      <b id="calMonthLabel" style="font-size:.95rem;color:var(--primary-dark);">--</b>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.shiftCalendarMonth(1)">التالي ▶</button>
+    </div>
+    <div id="calGridContainer" class="mz-cal-grid"></div>
+  </div>
+  <div class="card">
+    <h4 style="margin-bottom:8px;color:var(--primary-dark);">➕ إضافة موعد امتحان أو مناسبة أو واجب</h4>
+    <div class="form-row">
+      <div class="form-group" style="flex:1;"><label>التاريخ:</label><input type="date" id="calEvDate"></div>
+      <div class="form-group" style="flex:1;"><label>النوع:</label>
+        <select id="calEvKind">
+          <option value="exam">🔴 امتحان</option>
+          <option value="hw">🟠 واجب</option>
+          <option value="holiday">🟣 مناسبة / عطلة</option>
+          <option value="event">🟢 نشاط صفي</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>العنوان:</label><input type="text" id="calEvTitle" placeholder="مثال: امتحان الرياضيات الشفهي"></div>
+    <button type="button" class="btn btn-primary" onclick="MalazPro.addCalendarEvent()">💾 حفظ في التقويم</button>
+  </div>
+  <div class="card">
+    <h4 style="margin-bottom:8px;color:var(--primary-dark);">📌 المواعيد القادمة</h4>
+    <div id="calUpcomingList"></div>
+  </div>
+</div>
+
 <!-- ========== نهاية app-container ========== -->
 
 <!-- ============================================================
@@ -2139,7 +2460,7 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
      ============================================================ -->
 <div id="developerModal" class="page-modal" onclick="closeModal('developerModal')">
   <div class="modal-content" onclick="event.stopPropagation()">
-    <div class="modal-header"><h3>🌸 بطاقة المنصة ورسالة الإهداء</h3><button class="modal-close-btn" onclick="closeModal('developerModal')">✕</button></div>
+    <div class="modal-header"><h3>🌸 حول التطبيق — منصة ملاذ المعلم</h3><button class="modal-close-btn" onclick="closeModal('developerModal')">✕</button></div>
     <div style="text-align:center;margin-bottom:12px;">
       <div style="font-size:3.2rem;margin-bottom:4px;">🎓</div>
       <h3 style="color:var(--primary-dark);font-size:1.18rem;font-weight:900;">منصة ملاذ المعلم الشاملة</h3>
@@ -2154,6 +2475,29 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
       <div style="font-weight:900;color:var(--primary-dark);margin-bottom:6px;">📋 سجل التحديثات</div>
       <div><b>v1.0 (2026/09):</b> الإصدار الأول بكل الميزات</div>
       <div><b>v1.1 (قريباً):</b> تصدير PDF، دعم مدارس متعددة</div>
+    </div>
+    <div class="mz-about-contact-card" id="aboutContactSection">
+      <div class="mz-about-contact-title">📬 تواصل معنا</div>
+      <div class="mz-contact-meta-row">
+        <div class="mz-contact-meta-line">
+          <span>البريد الإلكتروني</span>
+          <b data-contact-email dir="ltr" style="color:var(--text);"></b>
+        </div>
+        <div class="mz-contact-meta-line">
+          <span>تلغرام</span>
+          <b data-contact-telegram-handle dir="ltr" style="color:var(--text);"></b>
+        </div>
+      </div>
+      <div class="mz-about-contact-actions">
+        <a class="mz-contact-btn email" id="aboutContactEmailBtn" data-contact-mailto href="mailto:" onclick="event.preventDefault(); MalazContact.openEmail();">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><polyline points="22,6 12,13 2,6"/></svg>
+          <span>مراسلة بالبريد</span>
+        </a>
+        <a class="mz-contact-btn telegram" id="aboutContactTelegramBtn" data-contact-telegram-href href="https://t.me/" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); MalazContact.openTelegram();">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5L2.8 10.7c-.9.35-.88 1.62.03 1.94l4.75 1.64 1.82 5.46c.24.72 1.15.93 1.68.38l2.62-2.72 4.86 3.56c.62.45 1.5.12 1.67-.63L22.9 4.78c.18-.85-.63-1.56-1.4-1.28z"/><line x1="7.6" y1="14.3" x2="21.2" y2="4.1"/></svg>
+          <span>فتح تلغرام</span>
+        </a>
+      </div>
     </div>
     <button type="button" class="btn btn-secondary" style="margin-bottom:8px;" onclick="closeModal('developerModal'); showWelcomeTourAgain();">🎬 شاهد الجولة التعريفية مرة أخرى</button>
     <button type="button" class="btn btn-primary" onclick="closeModal('developerModal')">تقبل الله منا ومنكم 🌸</button>
@@ -2369,9 +2713,10 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
       <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="setCustomTimer(0, 30)">30 ث</button>
       <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="setCustomTimer(1, 0)">1 د</button>
       <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="setCustomTimer(2, 0)">2 د</button>
+      <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="setCustomTimer(5, 0)">5 د</button>
     </div>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="btn btn-success" id="timerStartBtn" onclick="startTimer()">بدء ▶️</button>
+      <button type="button" class="btn btn-success" id="timerStartBtn" onclick="pauseOrResumeLegacyTimer()">بدء / إيقاف ▶️</button>
       <button type="button" class="btn btn-outline" onclick="resetTimer()">إعادة 🔄</button>
       <button type="button" class="btn btn-danger" id="timerStopAlarmBtn" style="display:none;" onclick="stopTimerAlarm()">إيقاف 🔕</button>
     </div>
@@ -2564,13 +2909,13 @@ alt="ملاذ المعلم" style="width: 175px; height: auto; filter: drop-shad
      الشريط السفلي للتنقل
      ============================================================ -->
 <nav class="bottom-nav" id="bottomNav" style="display:none;">
-  <button class="nav-btn active" id="nav_homePage" onclick="soundNav(); navigateTo('homePage');"><span>🏠</span><span>الرئيسية</span></button>
-  <button class="nav-btn" id="nav_schedulePage" onclick="soundNav(); navigateTo('schedulePage');"><span>📅</span><span>الجدول</span></button>
-  <button class="nav-btn" id="nav_examsPage" onclick="soundNav(); navigateTo('examsPage');"><span>📋</span><span>الامتحانات</span></button>
-  <button class="nav-btn" id="nav_attendancePage" onclick="soundNav(); navigateTo('attendancePage');"><span>✅</span><span>الحضور</span></button>
-  <button class="nav-btn" id="nav_classworkPage" onclick="soundNav(); navigateTo('classworkPage');"><span>📝</span><span>الواجب</span></button>
-  <button class="nav-btn" id="nav_behaviorPage" onclick="soundNav(); navigateTo('behaviorPage');"><span>⭐</span><span>السلوك</span></button>
-  <button class="nav-btn" id="nav_settingsPage" onclick="soundNav(); navigateTo('settingsPage');"><span>⚙️</span><span>الإعدادات</span></button>
+  <button class="nav-btn active" id="nav_homePage" onclick="soundNav(); navigateTo('homePage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></button>
+  <button class="nav-btn" id="nav_schedulePage" onclick="soundNav(); navigateTo('schedulePage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>الجدول</span></button>
+  <button class="nav-btn" id="nav_examsPage" onclick="soundNav(); navigateTo('examsPage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg><span>الامتحانات</span></button>
+  <button class="nav-btn" id="nav_attendancePage" onclick="soundNav(); navigateTo('attendancePage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>الحضور</span></button>
+  <button class="nav-btn" id="nav_classworkPage" onclick="soundNav(); navigateTo('classworkPage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>الواجب</span></button>
+  <button class="nav-btn" id="nav_behaviorPage" onclick="soundNav(); navigateTo('behaviorPage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>السلوك</span></button>
+  <button class="nav-btn" id="nav_settingsPage" onclick="soundNav(); navigateTo('settingsPage');"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>الإعدادات</span></button>
 </nav>
 
 <!-- ============================================================
@@ -9110,5 +9455,120 @@ document.documentElement.style.overscrollBehaviorY = 'none';
   window.addEventListener('online', auto);
 })();
 </script>
+
+<div id="quickSearchModal" class="page-modal" onclick="closeModal('quickSearchModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3>🔍 البحث السريع عن طالب</h3><button class="modal-close-btn" onclick="closeModal('quickSearchModal')">✕</button></div>
+    <div class="form-group"><input type="text" id="globalQuickSearchInput" placeholder="اكتب اسم الطالب أو الأب أو رقم الهاتف..." oninput="MalazPro.renderQuickSearch(this.value)"></div>
+    <div id="globalQuickSearchResults" style="max-height:56vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div id="studentProfileModal" class="page-modal" onclick="closeModal('studentProfileModal')">
+  <div class="modal-content" onclick="event.stopPropagation()" style="max-width:520px;">
+    <div class="modal-header"><h3>👤 ملف الطالب والتقدم</h3><button class="modal-close-btn" onclick="closeModal('studentProfileModal')">✕</button></div>
+    <div id="studentProfileBody"></div>
+  </div>
+</div>
+
+<div id="lessonProgressModal" class="page-modal" onclick="closeModal('lessonProgressModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3>📍 أين وصلنا في هذه الحصة؟</h3><button class="modal-close-btn" onclick="closeModal('lessonProgressModal')">✕</button></div>
+    <div id="lpModalSubjectHeader" style="background:var(--primary-light);color:var(--primary-dark);padding:9px 12px;border-radius:12px;font-weight:800;font-size:.82rem;margin-bottom:10px;"></div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1;"><label>آخر صفحة:</label><input type="text" id="lpLastPage" placeholder="مثال: صـ 42"></div>
+      <div class="form-group" style="flex:2;"><label>آخر درس تم شرحه:</label><input type="text" id="lpLastLesson" placeholder="مثال: الجملة الفعلية"></div>
+    </div>
+    <div class="form-group"><label>ملاحظات الحصة:</label><textarea id="lpNotes" rows="2" placeholder="مستوى التفاعل أو نقاط تحتاج مراجعة..."></textarea></div>
+    <div class="form-group"><label>ما يجب استكماله في الحصة القادمة:</label><input type="text" id="lpNextPlan" placeholder="مثال: حل تدريبات صـ 43"></div>
+    <button type="button" class="btn btn-primary" onclick="MalazPro.saveLessonProgress()">💾 حفظ موضع الدرس</button>
+    <div style="margin-top:12px;"><b style="font-size:.8rem;display:block;margin-bottom:6px;">📚 السجل السابق لهذه الحصة:</b><div id="lpHistoryList"></div></div>
+  </div>
+</div>
+
+<div id="seatQuickActionModal" class="page-modal" onclick="closeModal('seatQuickActionModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3 id="seatQuickStudentName">🪑 إجراء سريع للمقعد</h3><button class="modal-close-btn" onclick="closeModal('seatQuickActionModal')">✕</button></div>
+    <div id="seatQuickAttStatus" style="font-weight:800;font-size:.84rem;color:var(--primary-dark);margin-bottom:8px;"></div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px;">
+      <button type="button" class="btn btn-sm btn-success" onclick="MalazPro.seatMarkAttendance('present')">✅ حاضر</button>
+      <button type="button" class="btn btn-sm btn-danger" onclick="MalazPro.seatMarkAttendance('absent')">❌ غائب</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.seatMarkAttendance('late')">⏰ متأخر</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.seatMarkAttendance('excused')">📝 بعذر</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);padding:10px;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">
+      <b id="seatQuickPtsVal" style="font-size:.84rem;">نقاط الرصيد: 0</b>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn btn-sm btn-success" onclick="MalazPro.seatAdjustPoints(1)">+1 مشاركة</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="MalazPro.seatAdjustPoints(-1)">-1</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="MalazPro.seatSetQuickBehavior(100)">🌟 سلوك 100</button>
+      <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="MalazPro.seatSetQuickBehavior(85)">👍 سلوك 85</button>
+      <button type="button" class="btn btn-sm btn-outline" style="flex:1;" onclick="MalazPro.seatSetQuickBehavior(60)">⚠️ تنبيه 60</button>
+    </div>
+    <div class="form-group"><input type="text" id="seatQuickNoteInput" placeholder="أضف ملاحظة سريعة لملف الطالب..."></div>
+    <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="MalazPro.seatSaveQuickNote()">📌 حفظ الملاحظة</button>
+  </div>
+</div>
+
+<div id="notificationsCenterModal" class="page-modal" onclick="closeModal('notificationsCenterModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3>🔔 مركز الإشعارات والمهام</h3><button class="modal-close-btn" onclick="closeModal('notificationsCenterModal')">✕</button></div>
+    <div id="notifCenterList" style="max-height:60vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div id="attachmentsModal" class="page-modal" onclick="closeModal('attachmentsModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3 id="attModalTitle">📎 إدارة المرفقات</h3><button class="modal-close-btn" onclick="closeModal('attachmentsModal')">✕</button></div>
+    <div class="form-group"><label>ملاحظة المرفق (اختياري):</label><input type="text" id="attNoteInput" placeholder="مثال: ورقة عمل / صورة امتحان"></div>
+    <div class="form-group"><label>اختر ملفاً أو صورة أو PDF (حد أقصى 15 م.ب):</label><input type="file" id="attFileInput" accept="image/*,.pdf,.doc,.docx,.xlsx,.txt" onchange="MalazPro.handleAttachmentUpload(event)"></div>
+    <div id="attListContainer" style="max-height:48vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div id="appLockSettingsModal" class="page-modal" onclick="closeModal('appLockSettingsModal')">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3>🔐 قفل التطبيق برمز PIN</h3><button class="modal-close-btn" onclick="closeModal('appLockSettingsModal')">✕</button></div>
+    <div id="pinLockStatusLabel" style="background:var(--primary-light);color:var(--primary-dark);padding:9px 12px;border-radius:12px;font-weight:800;font-size:.82rem;margin-bottom:12px;"></div>
+    <div id="pinLockCurWrap" class="form-group" style="display:none;"><label>الرمز الحالي (4 أرقام):</label><input type="password" inputmode="numeric" maxlength="4" id="pinLockCur" dir="ltr" placeholder="••••"></div>
+    <div class="form-group"><label>الرمز الجديد (4 أرقام):</label><input type="password" inputmode="numeric" maxlength="4" id="pinLockNew" dir="ltr" placeholder="••••"></div>
+    <div class="form-group"><label>تأكيد الرمز الجديد:</label><input type="password" inputmode="numeric" maxlength="4" id="pinLockConf" dir="ltr" placeholder="••••"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="MalazPro.saveAppPinLock()">🔒 حفظ وتفعيل</button>
+      <button type="button" class="btn btn-outline" id="pinLockNowBtn" style="display:none;flex:1;" onclick="closeModal('appLockSettingsModal'); MalazPro.showAppLockScreen()">قفل الآن</button>
+      <button type="button" class="btn btn-danger" id="pinLockDisableBtn" style="display:none;flex:1;" onclick="MalazPro.disableAppPinLock()">🔓 تعطيل القفل</button>
+    </div>
+  </div>
+</div>
+
+<div id="appPinLockOverlay" role="dialog" aria-modal="true" aria-label="قفل التطبيق">
+  <div style="font-size:2.6rem;margin-bottom:6px;">🔐</div>
+  <h2 style="font-size:1.2rem;margin-bottom:4px;">منصة ملاذ المعلم مقفلة</h2>
+  <p style="font-size:.82rem;opacity:.82;">أدخل رمز PIN المكوّن من 4 أرقام للمتابعة</p>
+  <div class="pin-dots">
+    <span class="pin-dot" id="pinDot_0"></span><span class="pin-dot" id="pinDot_1"></span>
+    <span class="pin-dot" id="pinDot_2"></span><span class="pin-dot" id="pinDot_3"></span>
+  </div>
+  <div id="pinLockErr" style="color:#FCA5A5;font-size:.8rem;font-weight:700;min-height:22px;margin-bottom:10px;"></div>
+  <div class="pin-pad">
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('1')">1</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('2')">2</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('3')">3</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('4')">4</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('5')">5</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('6')">6</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('7')">7</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('8')">8</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('9')">9</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('clr')">مسح</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('0')">0</button>
+    <button type="button" class="pin-key" onclick="MalazPro.onPinPadKey('del')">⌫</button>
+  </div>
+</div>
+
+<script src="malaz-pro.js"></script>
 </body>
 </html>

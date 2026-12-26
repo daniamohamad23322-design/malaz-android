@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/setup-java@v4
@@ -31,7 +33,9 @@ jobs:
               if r.returncode: print(r.stderr); bad=1
           sys.exit(bad)
           PY
-          for f in www/export-kit.js www/export-center.js www/app-bridge.js www/net-status.js www/sw.js; do node --check $f; done
+          for f in www/export-kit.js www/export-center.js www/app-bridge.js www/net-status.js www/sw.js www/malaz-pro.js www/contact-config.js; do node --check $f; done
+      - name: Verify APK signing-cert checker logic (SHA-256 continuity, mismatch rejection, debug-cert rejection)
+        run: python tests/verify_apk_cert.py
       - name: Smoke test (24 pages, XSS payloads, JS errors)
         run: |
           python tests/smoke.py | tee smoke.txt
@@ -46,7 +50,7 @@ jobs:
         run: python tests/export_flow.py
       - name: Extra export sheets (Quran, fund, books, points, seating)
         run: python tests/export_more.py
-      - name: Native bridge logic (notifications scheduling, back button) + offline banner
+      - name: Native bridge logic (notifications scheduling, back button + PIN lock guard) + offline banner
         run: python tests/native_bridge.py
       - name: Share-app = real APK (Java core compiled with javac on real ZIP fixtures; SHA-256 + byte-identical copy)
         run: python tests/apk_share_core.py
@@ -56,6 +60,10 @@ jobs:
         run: python tests/wa_groups.py
       - name: Sent ticks, message preview, delete-undo, backup reminder, privacy mode, follow-up screen, folder search
         run: python tests/wa_features.py
+      - name: Safe update gate (backup-locked update, snooze, offline SW)
+        run: python tests/update_gate.py
+      - name: Pro features suite (themes, faceless avatar, PIN lock, copy names, PNG/XLSX, radar, levels, tools, calendar, contact, XSS/sync/Telegram fixes, v43 upgrade)
+        run: python tests/pro_features.py
 
   build:
     needs: test
@@ -66,6 +74,7 @@ jobs:
       KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
       KS_ALIAS: ${{ secrets.KEY_ALIAS }}
       KS_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+      EXPECTED_SIGNING_CERT_SHA256: ${{ secrets.EXPECTED_SIGNING_CERT_SHA256 || vars.EXPECTED_SIGNING_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,9 +89,19 @@ jobs:
             echo "::error::Tag release requires signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). A debug-signed APK would not update existing installs."
             exit 1
           fi
-      - run: npm install
+      - name: Install dependencies (strict npm ci on tag releases)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "::error::package-lock.json is required for official tag releases. Run the 'Generate real package-lock.json (npm)' workflow first (or run 'npm install --package-lock-only --legacy-peer-deps' locally)."
+            exit 1
+          else
+            echo "::warning::package-lock.json is missing; running npm install for non-tag build. Run 'Generate real package-lock.json (npm)' workflow to enable npm ci."
+            npm install --legacy-peer-deps
+          fi
       - run: npx cap add android
-      - name: Native additions (print plugin, APK share plugin + FileProvider, notifications, back button, permissions)
+      - name: Native additions (print plugin, APK share plugin + FileProvider, notifications, back button, permissions, mailto queries, ProGuard)
         run: bash native/setup.sh
       - run: npx capacitor-assets generate --android || true
       - name: Force target/compile SDK 36 and set version
@@ -123,17 +142,98 @@ jobs:
           else
             ./gradlew assembleDebug
           fi
-      - name: Verify built APK contains the real APK-share feature
+      - name: Fetch previous release APK for signing certificate comparison
+        id: prev_release
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ steps.mode.outputs.signed }}" = "true" ]; then APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1); else APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1); fi
-          python3 tests/verify_built_apk.py "$APK" | tee apk-verify.txt
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          cur_tag = os.environ.get('GITHUB_REF_NAME', '') if os.environ.get('GITHUB_REF_TYPE') == 'tag' else ''
+          out_path = os.environ['GITHUB_OUTPUT']
+
+          r = subprocess.run(['gh', 'api', f'repos/{repo}/releases?per_page=30'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('::error::Failed to query GitHub Releases to check previous signing certificate:', r.stderr.strip())
+              sys.exit(1)
+
+          releases = json.loads(r.stdout or '[]')
+          chosen = None
+          for rel in releases:
+              if rel.get('draft'):
+                  continue
+              tag = rel.get('tag_name') or ''
+              if cur_tag and tag == cur_tag:
+                  continue
+              assets = [a for a in (rel.get('assets') or []) if (a.get('name') or '').endswith('.apk') and not (a.get('name') or '').endswith('-debug.apk')]
+              if not assets:
+                  continue
+              latest = [a for a in assets if a.get('name') == 'malaz-teacher-latest.apk']
+              asset = latest[0] if latest else assets[0]
+              chosen = (tag, asset['name'])
+              break
+
+          if not chosen:
+              print('No previous published GitHub Release APK found for comparison.')
+              with open(out_path, 'a', encoding='utf-8') as f:
+                  f.write('found=false\n')
+              sys.exit(0)
+
+          prev_tag, asset_name = chosen
+          prev_apk = '/tmp/prev-release.apk'
+          if os.path.exists(prev_apk):
+              os.remove(prev_apk)
+          print(f'Downloading previous release APK ({prev_tag} / {asset_name}) for signing certificate SHA-256 verification...')
+          dl = subprocess.run(['gh', 'release', 'download', prev_tag, '--repo', repo, '--pattern', asset_name, '--output', prev_apk], capture_output=True, text=True)
+          if dl.returncode != 0 or not os.path.isfile(prev_apk) or os.path.getsize(prev_apk) == 0:
+              print(f'::error::Previous release {prev_tag} exists but failed to download {asset_name}: {dl.stderr.strip()}')
+              sys.exit(1)
+
+          with open(out_path, 'a', encoding='utf-8') as f:
+              f.write('found=true\n')
+              f.write(f'tag={prev_tag}\n')
+              f.write(f'path={prev_apk}\n')
+          PY
+      - name: Verify built APK (appId, signing cert SHA-256 continuity, ApkShare, PrintHtml, Pro assets, mailto queries)
+        run: |
+          set -o pipefail
+          mkdir -p dist
+          if [ "${{ steps.mode.outputs.signed }}" = "true" ]; then
+            APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+            ARGS=(--forbid-debug-cert --write-cert-sha256 dist/SIGNING_CERT_SHA256.txt)
+            HAS_REF=false
+            if [ "${{ steps.prev_release.outputs.found }}" = "true" ]; then
+              ARGS+=(--prev-apk "${{ steps.prev_release.outputs.path }}")
+              HAS_REF=true
+            fi
+            if [ -n "$EXPECTED_SIGNING_CERT_SHA256" ]; then
+              ARGS+=(--expected-cert-sha256 "$EXPECTED_SIGNING_CERT_SHA256")
+              HAS_REF=true
+            fi
+            if [ "$HAS_REF" = "true" ]; then
+              ARGS+=(--require-cert-match)
+            else
+              echo "::warning::No previous GitHub Release APK and no EXPECTED_SIGNING_CERT_SHA256 configured. This build establishes the baseline certificate (saved to dist/SIGNING_CERT_SHA256.txt). If an older APK was distributed outside GitHub Releases, set EXPECTED_SIGNING_CERT_SHA256 in GitHub Settings > Variables/Secrets before publishing a tag."
+            fi
+            python3 tests/verify_built_apk.py "$APK" "${ARGS[@]}" | tee apk-verify.txt
+          else
+            APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+            python3 tests/verify_built_apk.py "$APK" | tee apk-verify.txt
+          fi
       - name: Collect files
         run: |
           mkdir -p dist
           NAME="malaz-${GITHUB_REF_NAME//\//-}-${{ github.run_number }}"
           if [ "${{ steps.mode.outputs.signed }}" = "true" ]; then
-            cp android/app/build/outputs/apk/release/*.apk "dist/${NAME}.apk"
+            REL_APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+            cp "$REL_APK" "dist/${NAME}.apk"
+            cp "$REL_APK" "dist/malaz-teacher-latest.apk"
+            cmp -s "$REL_APK" "dist/malaz-teacher-latest.apk" || { echo "::error::malaz-teacher-latest.apk mismatch"; exit 1; }
             cp android/app/build/outputs/bundle/release/*.aab "dist/${NAME}.aab"
+            test -s dist/SIGNING_CERT_SHA256.txt || { echo "::error::dist/SIGNING_CERT_SHA256.txt missing"; exit 1; }
           else
             cp android/app/build/outputs/apk/debug/*.apk "dist/${NAME}-debug.apk"
           fi
@@ -150,12 +250,37 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: malaz-android
           path: dist
+      - name: Verify malaz-teacher-latest.apk and SIGNING_CERT_SHA256.txt are present before releasing
+        run: |
+          test -s dist/malaz-teacher-latest.apk || { echo "::error::dist/malaz-teacher-latest.apk missing from signed release artifact"; exit 1; }
+          test -s dist/SIGNING_CERT_SHA256.txt || { echo "::error::dist/SIGNING_CERT_SHA256.txt missing from signed release artifact"; exit 1; }
+          cat dist/SHA256SUMS.txt
+          echo "Signing cert SHA-256:"
+          cat dist/SIGNING_CERT_SHA256.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
+      - name: Verify direct latest APK download URL is live (HTTP 200)
+        run: |
+          URL="https://github.com/${{ github.repository }}/releases/latest/download/malaz-teacher-latest.apk"
+          echo "Checking direct download URL: $URL"
+          curl -fsIL --retry 5 --retry-delay 3 "$URL" | head -n 20
+      - name: Auto-deploy www/ (including version.json) to Netlify when secrets are configured
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then
+            npx --yes netlify-cli deploy --prod --dir=www --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN" --message="Release ${{ github.ref_name }}"
+            echo "Netlify deployed successfully. Verifying live version.json:"
+            curl -fsS "https://relaxed-bavarois-829457.netlify.app/version.json?t=$(date +%s)"
+          else
+            echo "::warning::NETLIFY_AUTH_TOKEN / NETLIFY_SITE_ID secrets are not set — Netlify was NOT auto-updated. Deploy www/ manually to Netlify (or add those two secrets in GitHub Settings > Secrets) AFTER testing the APK on a real phone."
+          fi

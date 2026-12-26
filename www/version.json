@@ -1,7 +1,7 @@
 {
-  "version": "42",
-  "apkUrl": "https://github.com/USERNAME/REPO/releases/latest",
+  "version": "43",
+  "apkUrl": "https://github.com/daniamohamad23322-design/malaz-android/releases/latest/download/malaz-teacher-latest.apk",
   "requireBackup": true,
-  "notes": "اكتبي هنا ما الجديد في هذا التحديث",
+  "notes": "الإصدار الاحترافي المتكامل (v43): تصميم عصري بـ 6 ألوان والوضع الليلي وحجم الخط، أفاتار معلم/معلمة بلا ملامح، قفل PIN اختياري، إصلاح مشاركة APK ونسخ أسماء الطلاب، تصدير Excel وPNG، رادار المتابعة الذكي، ملف الطالب والتقرير الأسبوعي، الأدوات الصفية والتقويم، وقسم «تواصل معنا».",
   "remindAfterHours": 24
 }

@@ -3,7 +3,7 @@
    إلا بأمر صريح من المعلم (APPLY_UPDATE) بعد أخذ النسخة الاحتياطية. */
 
 // ⚠️ غيّري هذا الاسم مع كل نشر جديد (مثلاً: malaz-v43-2027-01-05) وإلا لن يصل التحديث لمستخدمي الويب.
-const CACHE_NAME = 'malaz-v42-2026-12-22';
+const CACHE_NAME = 'malaz-v43-2026-12-24';
 
 // كاش صغير يحفظ اسم الكاش المعتمد (يبقى بين الإصدارات)
 const META_CACHE = 'malaz-meta';
@@ -13,10 +13,13 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/app-version.js',
+  '/contact-config.js',
   '/export-kit.js',
   '/export-center.js',
   '/app-bridge.js',
   '/net-status.js',
+  '/malaz-pro.css',
+  '/malaz-pro.js',
   '/manifest.webmanifest',
   '/privacy.html',
   '/icons/icon-192.png',

@@ -33,7 +33,13 @@
   };
   var apkPlugin = null, apkBusy = false;
   function getApkPlugin(){
-    if(!apkPlugin && C && C.registerPlugin){ try { apkPlugin = C.registerPlugin('ApkShare'); } catch(e){ apkPlugin = null; } }
+    if(apkPlugin && typeof apkPlugin.shareInstalledApk === 'function') return apkPlugin;
+    if(C && C.registerPlugin){
+      try { apkPlugin = C.registerPlugin('ApkShare'); } catch(e){ apkPlugin = null; }
+    }
+    if((!apkPlugin || typeof apkPlugin.shareInstalledApk !== 'function') && C && C.Plugins && C.Plugins.ApkShare){
+      apkPlugin = C.Plugins.ApkShare;
+    }
     return apkPlugin;
   }
   function apkFail(code, detail){
@@ -66,6 +72,36 @@
     } finally { apkBusy = false; }
   }
   window.MalazApkShare = { mime: APK_MIME, available: native, share: shareApk };
+
+  /* ---------- نسخ موثوق للحافظة (Web + Android WebView) ---------- */
+  function fallbackCopyExec(text){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(text);
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:2px;height:2px;opacity:0;pointer-events:none;font-size:16px;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch(e){}
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch(e){ return false; }
+  }
+  async function copyTextReliable(text){
+    var str = String(text == null ? '' : text);
+    if(!str) return { ok: false, method: 'empty' };
+    if(navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+      try {
+        await navigator.clipboard.writeText(str);
+        return { ok: true, method: 'clipboard' };
+      } catch(e){}
+    }
+    if(fallbackCopyExec(str)) return { ok: true, method: 'execCommand' };
+    return { ok: false, method: 'failed' };
+  }
+  window.MalazClipboard = { copy: copyTextReliable, copySync: fallbackCopyExec };
 
   if(!native) return;
   window.MALAZ_NATIVE = true;   /* export-kit يتوقف عن إظهار إشعاره لأن الجسر يعرض معلومات الملف بعد المشاركة */
@@ -147,10 +183,17 @@
 
   /* ---------- 3) الطباعة + الروابط النسبية ---------- */
   var origOpen = window.open.bind(window);
-  function doPrint(html){
-    if(!PR){ toast('⚠️ الطباعة غير متاحة'); return; }
-    PR.print({ html: html, name: 'ملاذ_المعلم' }).catch(function(){ toast('⚠️ تعذّرت الطباعة'); });
+  function doPrint(html, opts){
+    opts = opts || {};
+    var p = PR || (C && C.Plugins && C.Plugins.PrintHtml);
+    if(!p || typeof p.print !== 'function'){ toast('⚠️ الطباعة غير متاحة'); return Promise.resolve(false); }
+    return p.print({
+      html: html,
+      name: opts.name || 'ملاذ_المعلم',
+      orientation: opts.orientation || 'portrait'
+    }).then(function(){ return true; }).catch(function(){ toast('⚠️ تعذّرت الطباعة'); return false; });
   }
+  window.MalazPrint = { printHtml: doPrint };
   window.open = function(url, target, features){
     if(url === '' || url == null || url === 'about:blank'){
       var buf = [];
@@ -302,6 +345,9 @@
   if(AP && AP.addListener){
     AP.addListener('backButton', function(ev){
       try {
+        /* 0) شاشة قفل PIN مفعّلة: لا يُسمح بتجاوزها بزر الرجوع */
+        var pinOv = document.getElementById('appPinLockOverlay');
+        if(pinOv && pinOv.classList.contains('show')){ AP.exitApp(); return; }
         /* 1) نافذة منبثقة مفتوحة: تُغلق أولاً (الأعلى فالأدنى) */
         var wa = document.querySelector('.wa-menu-panel.open');
         if(wa && typeof window.closeWaMenus === 'function'){ window.closeWaMenus(); return; }

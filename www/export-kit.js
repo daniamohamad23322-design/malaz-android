@@ -95,7 +95,7 @@
   var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="13"/><name val="Arial"/></font></fonts>' +
-    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3B5998"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1A7F73"/><bgColor indexed="64"/></patternFill></fill></fills>' +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
     '<cellXfs count="5">' +
@@ -152,5 +152,143 @@
     return download(buildXlsx(sheets), name);
   }
 
-  window.MalazFiles = { buildXlsx: buildXlsx, download: download, downloadXlsx: downloadXlsx, fileInfo: fileInfo, humanSize: humanSize, safeFileName: safeFileName, crc32: crc32 };
+
+  /* ---------- مولّد صور PNG عالية الدقة (خلفية بيضاء دائماً حتى في الوضع الليلي) ---------- */
+  function drawRoundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    if(ctx.roundRect){ ctx.roundRect(x, y, w, h, r); }
+    else {
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+  }
+  function renderTableImage(opts){
+    opts = opts || {};
+    var headers = opts.headers || [];
+    var rows = opts.rows || [];
+    var ncol = Math.max(headers.length, 1);
+    var scale = 2;
+    var pad = 28;
+    var colWidths = [];
+    var totalTableW = 0;
+    for(var c = 0; c < ncol; c++){
+      var maxLen = headers[c] ? String(headers[c]).length : 4;
+      for(var r = 0; r < Math.min(rows.length, 80); r++){
+        var val = rows[r] && rows[r][c] != null ? String(rows[r][c]) : '';
+        if(val.length > maxLen) maxLen = val.length;
+      }
+      var cw = Math.max(76, Math.min(240, maxLen * 9 + 26));
+      if(c === 0 && maxLen <= 4) cw = 52;
+      colWidths.push(cw);
+      totalTableW += cw;
+    }
+    var W = Math.max(760, totalTableW + pad * 2);
+    if(totalTableW < W - pad * 2){
+      var ratio = (W - pad * 2) / totalTableW;
+      for(var k = 0; k < ncol; k++) colWidths[k] = Math.floor(colWidths[k] * ratio);
+      totalTableW = colWidths.reduce(function(a, b){ return a + b; }, 0);
+    }
+    var headBannerH = 128;
+    var tableHeaderH = 44;
+    var rowH = 38;
+    var maxRows = Math.min(rows.length, 60);
+    var footerH = 48;
+    var H = pad + headBannerH + 18 + tableHeaderH + maxRows * rowH + footerH + pad;
+
+    var canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    var accent = opts.accentColor || '#1A7F73';
+    var grad = ctx.createLinearGradient(pad, pad, W - pad, pad + headBannerH);
+    grad.addColorStop(0, accent);
+    grad.addColorStop(1, '#0F5A52');
+    ctx.fillStyle = grad;
+    drawRoundRect(ctx, pad, pad, W - pad * 2, headBannerH, 16);
+    ctx.fill();
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 22px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(opts.platformName || 'منصة ملاذ المعلم', W / 2, pad + 28);
+    ctx.font = '700 17px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(opts.reportTitle || 'تقرير صفي', W / 2, pad + 60);
+    ctx.font = '600 13px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(opts.metaLine || '', W / 2, pad + 88);
+    ctx.font = '600 12px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText(opts.dateLine || '', W / 2, pad + 110);
+
+    var startY = pad + headBannerH + 18;
+    var rightEdge = W - pad;
+
+    ctx.fillStyle = accent;
+    drawRoundRect(ctx, rightEdge - totalTableW, startY, totalTableW, tableHeaderH, 8);
+    ctx.fill();
+
+    var curX = rightEdge;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 13px Cairo, Tahoma, Arial, sans-serif';
+    for(var hIdx = 0; hIdx < ncol; hIdx++){
+      var wCol = colWidths[hIdx];
+      var cellX = curX - wCol;
+      var hTxt = String(headers[hIdx] || '');
+      if(hTxt.length > 22) hTxt = hTxt.slice(0, 21) + '…';
+      ctx.fillText(hTxt, cellX + wCol / 2, startY + tableHeaderH / 2);
+      if(hIdx > 0){
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(curX, startY); ctx.lineTo(curX, startY + tableHeaderH); ctx.stroke();
+      }
+      curX -= wCol;
+    }
+
+    for(var rIdx = 0; rIdx < maxRows; rIdx++){
+      var y = startY + tableHeaderH + rIdx * rowH;
+      ctx.fillStyle = (rIdx % 2 === 1) ? '#F4F8F7' : '#FFFFFF';
+      ctx.fillRect(rightEdge - totalTableW, y, totalTableW, rowH);
+      ctx.strokeStyle = '#DCE6E4';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rightEdge - totalTableW, y, totalTableW, rowH);
+
+      var rCurX = rightEdge;
+      for(var cIdx = 0; cIdx < ncol; cIdx++){
+        var cw2 = colWidths[cIdx];
+        var cx2 = rCurX - cw2;
+        var raw = (rows[rIdx] && rows[rIdx][cIdx] !== undefined && rows[rIdx][cIdx] !== null) ? String(rows[rIdx][cIdx]) : '—';
+        if(raw.length > 26) raw = raw.slice(0, 25) + '…';
+        ctx.fillStyle = cIdx === 1 ? '#0F172A' : '#334155';
+        ctx.font = (cIdx <= 1 ? '700' : '600') + ' 12.5px Cairo, Tahoma, Arial, sans-serif';
+        ctx.fillText(raw, cx2 + cw2 / 2, y + rowH / 2);
+        if(cIdx > 0){
+          ctx.strokeStyle = '#E2ECEA';
+          ctx.beginPath(); ctx.moveTo(rCurX, y); ctx.lineTo(rCurX, y + rowH); ctx.stroke();
+        }
+        rCurX -= cw2;
+      }
+    }
+
+    var footY = startY + tableHeaderH + maxRows * rowH + 24;
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 11.5px Cairo, Tahoma, Arial, sans-serif';
+    var footNote = opts.footerLine || ('صادر عن منصة ملاذ المعلم — إجمالي السجلات: ' + rows.length);
+    if(rows.length > maxRows) footNote += ' (يُعرض أول ' + maxRows + ' سجل)';
+    ctx.fillText(footNote, W / 2, footY);
+
+    return new Promise(function(resolve){
+      canvas.toBlob(function(blob){ resolve(blob); }, 'image/png');
+    });
+  }
+
+  window.MalazFiles = { buildXlsx: buildXlsx, download: download, downloadXlsx: downloadXlsx, renderTableImage: renderTableImage, fileInfo: fileInfo, humanSize: humanSize, safeFileName: safeFileName, crc32: crc32 };
 })();
