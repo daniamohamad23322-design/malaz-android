@@ -204,14 +204,36 @@
   function saveLockConfig(cfg){
     var clean = { enabled: !!cfg.enabled, salt: String(cfg.salt || ''), hash: String(cfg.hash || '') };
     var ad = getApp();
-    if(ad){ ad.appLock = clean; try { saveData(); } catch(e){} }
+    if(ad){
+      ad.appLock = clean;
+      /* القفل واحد لكل الجهاز: نطبّقه على كل الصفوف */
+      try { Object.keys(multiData.accounts).forEach(function(k){ multiData.accounts[k].appLock = Object.assign({}, clean); }); } catch(e){}
+      try { saveData(); } catch(e){}
+    }
     try { localStorage.setItem(LOCK_KEY, JSON.stringify(clean)); } catch(e){}
     syncAppearanceControls();
   }
   var _pinBuffer = '';
+  var PIN_RESET_KEY = 'malaz_pin_reset';
+  function forgotPin(){
+    var u = window.malazAuth && window.malazAuth.user();
+    if(!u || !window.authSignOut){ alert('لإلغاء الرمز يجب أن تكوني مسجّلة الدخول بحسابك.'); return; }
+    if(navigator.onLine === false){ alert('تحتاجين إلى اتصال بالإنترنت لإلغاء الرمز.'); return; }
+    if(!window.confirm('لإلغاء رمز القفل سيتم تسجيل خروجك، ثم ادخلي ببريدك وكلمة المرور. بياناتك تبقى كما هي. هل تتابعين؟')) return;
+    try { localStorage.setItem(PIN_RESET_KEY, u.uid); } catch(e){ return; }
+    window.authSignOut();
+  }
+  function finishPinReset(uid){
+    if(!uid || localStorage.getItem(PIN_RESET_KEY) !== uid) return;
+    localStorage.removeItem(PIN_RESET_KEY);
+    saveLockConfig({ enabled: false, salt: '', hash: '' });
+    var o = document.getElementById('appPinLockOverlay'); if(o) o.classList.remove('show');
+  }
   function showAppLockScreen(){
     var cfg = getLockConfig();
     if(!cfg.enabled || !cfg.hash) return;
+    /* طلبت إلغاء الرمز وخرجت من الحساب: شاشة الدخول بكلمة المرور هي الحماية */
+    if(localStorage.getItem(PIN_RESET_KEY) && window.malazAuth && !window.malazAuth.user()) return;
     _pinBuffer = ''; updatePinDots();
     var err = $('pinLockErr'); if(err) err.textContent = '';
     var ov = $('appPinLockOverlay'); if(ov) ov.classList.add('show');
@@ -1020,7 +1042,7 @@
   function seatSetQuickBehavior(score){
     if(!_seatActionSid) return;
     var t = getTerm(), day = (typeof getTodayArabicDayName === 'function') ? getTodayArabicDayName() : 'الأحد';
-    if(['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'].indexOf(day) < 0) day = 'الأحد';
+    if(['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'].indexOf(day) < 0){ toast('⚠️ اليوم عطلة — لا يُرصد السلوك'); return; }
     if(!t.behaviorWeeklyArchive) t.behaviorWeeklyArchive = { current: {}, previous: {} };
     if(!t.behaviorWeeklyArchive.current[day]) t.behaviorWeeklyArchive.current[day] = {};
     t.behaviorWeeklyArchive.current[day][_seatActionSid] = score;
@@ -1522,7 +1544,7 @@
     setTeacherGender: setTeacherGenderPro, getFacelessAvatarSvg: getFacelessAvatarSvg,
     copyTextUnified: copyTextUnified, collectStudentNames: collectStudentNames, copyAllStudentNames: copyAllStudentNames,
     openPinLockSettings: openPinLockSettingsModal, saveAppPinLock: saveAppPinLock, disableAppPinLock: disableAppPinLock,
-    showAppLockScreen: showAppLockScreen, onPinPadKey: onPinPadKey,
+    showAppLockScreen: showAppLockScreen, onPinPadKey: onPinPadKey, forgotPin: forgotPin, finishPinReset: finishPinReset,
     collectAttachmentFiles: collectAttachmentFiles, restoreAttachmentFiles: restoreAttachmentFiles,
     openQuickSearch: openQuickSearchModal, renderQuickSearch: renderQuickSearchResults,
     setStudentLevel: setStudentLevel, setStudentLevelFilter: setStudentLevelFilter,

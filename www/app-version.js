@@ -4,5 +4,5 @@
    VERSION_URL : الرابط الكامل لملف version.json (يستخدمه تطبيق الأندرويد؛
                  نسخة الويب تقرأ version.json من موقعها نفسه).
    ============================================================ */
-window.MALAZ_APP_VERSION = '43';
+window.MALAZ_APP_VERSION = '44';
 window.MALAZ_VERSION_URL = 'https://relaxed-bavarois-829457.netlify.app/version.json';
